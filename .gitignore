@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Brainstorming session artifacts
+.superpowers/
+
+# Xcode / SwiftPM
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+xcuserdata/
+
+# Build output
+build/
+*.app
+*.dmg
+
+# Secrets — should never be committed
+*.p12
+*.cer
+*.provisionprofile
+secrets/
+.env
+.env.local
