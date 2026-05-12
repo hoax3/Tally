@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menubar?.onOpenMain = { [weak self] in self?.openMain() }
         menubar?.onOpenSettings = { [weak self] in self?.openSettings() }
         menubar?.onTriggerSampleCheckIn = { [weak self] in self?.triggerSampleCheckIn() }
+        menubar?.onRunSetupWizard = { [weak self] in self?.presentWizard() }
 
         Task { [weak self] in
             await self?.bootstrapStore()

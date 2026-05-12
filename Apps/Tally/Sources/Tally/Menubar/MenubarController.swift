@@ -7,6 +7,7 @@ final class MenubarController: NSObject {
     var onOpenMain: (() -> Void)?
     var onOpenSettings: (() -> Void)?
     var onTriggerSampleCheckIn: (() -> Void)?
+    var onRunSetupWizard: (() -> Void)?
 
     override init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -41,6 +42,10 @@ final class MenubarController: NSObject {
         sampleItem.target = self
         menu.addItem(sampleItem)
 
+        let wizardItem = NSMenuItem(title: "Run Setup Wizard…", action: #selector(runWizard), keyEquivalent: "")
+        wizardItem.target = self
+        menu.addItem(wizardItem)
+
         menu.addItem(NSMenuItem.separator())
 
         menu.addItem(
@@ -52,4 +57,5 @@ final class MenubarController: NSObject {
     @objc private func openMain() { onOpenMain?() }
     @objc private func openSettings() { onOpenSettings?() }
     @objc private func triggerSample() { onTriggerSampleCheckIn?() }
+    @objc private func runWizard() { onRunSetupWizard?() }
 }
