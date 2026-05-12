@@ -18,6 +18,19 @@ struct TimeEntryTests {
         #expect(entry.description == "x")
         #expect(entry.billable == true)
         #expect(entry.projectRef == nil)
+        #expect(entry.source == .userTyped)
+    }
+
+    @Test("draft uses injected clock for createdAt and updatedAt")
+    func draftUsesInjectedClock() {
+        let fixed = Date(timeIntervalSince1970: 1_700_000_000)
+        let entry = TimeEntry.draft(
+            hourStart: .now,
+            description: "",
+            clock: FixedClock(now: fixed)
+        )
+        #expect(entry.createdAt == fixed)
+        #expect(entry.updatedAt == fixed)
     }
 
     @Test("Status and Source are Codable round-trip safe")
