@@ -1,5 +1,6 @@
 import Foundation
 import EventKit
+import OSLog
 import TallyKit
 
 public final class CalendarObserver: @unchecked Sendable {
@@ -8,6 +9,8 @@ public final class CalendarObserver: @unchecked Sendable {
         case authorized
         case denied
     }
+
+    private static let log = Logger(subsystem: "ai.tally.app", category: "CalendarObserver")
 
     private let store: EKEventStore
 
@@ -23,8 +26,33 @@ public final class CalendarObserver: @unchecked Sendable {
         }
     }
 
+    public var rawAuthorizationStatusDescription: String {
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .notDetermined: return "notDetermined"
+        case .restricted:    return "restricted"
+        case .denied:        return "denied"
+        case .fullAccess:    return "fullAccess"
+        case .writeOnly:     return "writeOnly"
+        case .authorized:    return "authorized (deprecated)"
+        @unknown default:    return "unknown(\(EKEventStore.authorizationStatus(for: .event).rawValue))"
+        }
+    }
+
     public func requestAccess() async throws -> Bool {
-        try await store.requestFullAccessToEvents()
+        let before = rawAuthorizationStatusDescription
+        Self.log.info("requestFullAccessToEvents: status before = \(before, privacy: .public)")
+        print("[Tally] CalendarObserver.requestAccess starting; status before = \(before)")
+        do {
+            let granted = try await store.requestFullAccessToEvents()
+            let after = rawAuthorizationStatusDescription
+            Self.log.info("requestFullAccessToEvents returned \(granted, privacy: .public); status after = \(after, privacy: .public)")
+            print("[Tally] CalendarObserver.requestAccess returned \(granted); status after = \(after)")
+            return granted
+        } catch {
+            Self.log.error("requestFullAccessToEvents threw: \(String(describing: error), privacy: .public)")
+            print("[Tally] CalendarObserver.requestAccess threw: \(error)")
+            throw error
+        }
     }
 
     public func events(in range: Range<Date>) -> [CalendarEventLite] {

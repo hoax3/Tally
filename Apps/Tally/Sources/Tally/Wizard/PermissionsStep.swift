@@ -12,6 +12,7 @@ struct PermissionsStep: View {
     @State private var calendarStatus: AuthState = .unknown
     @State private var accessibilityStatus: AuthState = .unknown
     @State private var notificationsStatus: AuthState = .unknown
+    @State private var diagnostic: String = ""
 
     enum AuthState: Equatable {
         case unknown
@@ -64,6 +65,21 @@ struct PermissionsStep: View {
             Text("Status refreshes when you return to this window from System Settings.")
                 .foregroundStyle(Palette.bodyFaint)
                 .font(.footnote)
+            HStack {
+                Button("Copy debug info") {
+                    let info = buildDiagnostic()
+                    diagnostic = info
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(info, forType: .string)
+                }
+                .font(.caption)
+                if !diagnostic.isEmpty {
+                    Text("Copied")
+                        .font(.caption)
+                        .foregroundStyle(Palette.accent)
+                }
+            }
+            .padding(.top, 8)
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -167,6 +183,23 @@ struct PermissionsStep: View {
     private func openPrefPane(_ pane: PrefPane) {
         guard let url = URL(string: pane.urlString) else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - Diagnostic
+
+    private func buildDiagnostic() -> String {
+        let bundleID = Bundle.main.bundleIdentifier ?? "(nil)"
+        let bundlePath = Bundle.main.bundlePath
+        let calendarRaw = calendarObserver.rawAuthorizationStatusDescription
+        let axTrusted = windowReader.isTrusted
+        var lines: [String] = []
+        lines.append("Tally diagnostic")
+        lines.append("bundleIdentifier: \(bundleID)")
+        lines.append("bundlePath: \(bundlePath)")
+        lines.append("isProperlyBundled (heuristic): \(isProperlyBundled)")
+        lines.append("EKEventStore.authorizationStatus: \(calendarRaw)")
+        lines.append("AXIsProcessTrusted: \(axTrusted)")
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - Row

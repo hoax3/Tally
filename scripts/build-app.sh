@@ -54,12 +54,9 @@ cp "$EXECUTABLE_PATH" "$BUNDLE_DIR/Contents/MacOS/Tally"
 cp "$PLIST_PATH" "$BUNDLE_DIR/Contents/Info.plist"
 
 echo "→ ad-hoc signing (no Developer ID; suitable for local launch only)"
-codesign \
-    --force \
-    --sign - \
-    --entitlements "$ENTITLEMENTS_PATH" \
-    --options runtime \
-    "$BUNDLE_DIR" >/dev/null 2>&1 || codesign --force --sign - "$BUNDLE_DIR"
+# Plain ad-hoc signature without hardened runtime. TCC prompts fail more often
+# when '--options runtime' is enabled on ad-hoc signed bundles.
+codesign --force --deep --sign - "$BUNDLE_DIR"
 
 echo "built: $BUNDLE_DIR"
 if [ $OPEN_AFTER -eq 1 ]; then
