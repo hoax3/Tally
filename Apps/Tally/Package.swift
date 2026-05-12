@@ -16,10 +16,7 @@ let package = Package(
                 .product(name: "ContextObservers", package: "TallyCore"),
                 .product(name: "SuggestionEngine", package: "TallyCore"),
             ],
-            resources: [
-                .copy("Resources/Info.plist"),
-                .copy("Resources/Tally.entitlements"),
-            ]
+            exclude: ["Resources/Info.plist", "Resources/Tally.entitlements"]
         ),
         .testTarget(
             name: "TallyAppTests",
