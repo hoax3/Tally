@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import TallyKit
 import TallyStore
 
@@ -7,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menubar: MenubarController?
     private var mainWindow: MainWindow?
     private var settingsWindow: SettingsWindow?
+    private var wizardWindow: NSWindow?
     private var settingsStore: SettingsStore!
     private var database: Database?
     private var repository: TimeEntryRepository?
@@ -24,6 +26,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { [weak self] in
             await self?.bootstrapStore()
         }
+
+        if !settingsStore.settings.hasCompletedFirstRun {
+            presentWizard()
+        }
+    }
+
+    private func presentWizard() {
+        let hosting = NSHostingController(
+            rootView: FirstRunWizard(settings: settingsStore) { [weak self] in
+                self?.wizardWindow?.orderOut(nil)
+                self?.wizardWindow = nil
+            }
+        )
+        let win = NSWindow(contentViewController: hosting)
+        win.styleMask = [.titled, .closable]
+        win.title = "Set up Tally"
+        win.isReleasedWhenClosed = false
+        win.center()
+        wizardWindow = win
+        NSApp.setActivationPolicy(.regular)
+        win.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func openSettings() {
