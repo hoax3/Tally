@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             cadence: cadence,
             onFire: { [weak orch] instant in
                 guard let orch else { return }
-                await MainActor.run { Task { await orch.performCheckIn(at: instant) } }
+                await orch.performCheckIn(at: instant)
             }
         )
         self.scheduler = scheduler

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import EventKit
 import UserNotifications
 import ContextObservers
@@ -25,14 +26,7 @@ struct PermissionsStep: View {
                 explanation: "Reads events for hourly context.",
                 granted: state.calendarsAuthorized
             ) {
-                guard isProperlyBundled else {
-                    state.calendarsAuthorized = false
-                    return
-                }
-                Task {
-                    let granted = (try? await calendarObserver.requestAccess()) ?? false
-                    await MainActor.run { state.calendarsAuthorized = granted }
-                }
+                requestCalendar()
             }
             permRow(
                 label: "Accessibility",
@@ -47,14 +41,7 @@ struct PermissionsStep: View {
                 explanation: "Lets Tally surface check-ins outside of the notch.",
                 granted: state.notificationsAuthorized
             ) {
-                guard isProperlyBundled else {
-                    state.notificationsAuthorized = false
-                    return
-                }
-                Task {
-                    let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-                    await MainActor.run { state.notificationsAuthorized = granted }
-                }
+                requestNotifications()
             }
             if !isProperlyBundled {
                 Text("Running unbundled: Calendar and Notifications permissions can only be requested from a packaged .app build. Continue and you can grant them later.")
@@ -62,12 +49,58 @@ struct PermissionsStep: View {
                     .font(.footnote)
                     .padding(.top, 4)
             }
-            Text("All permissions are optional. You can skip any of them — Tally degrades gracefully.")
+            Text("Status refreshes when you return to this window from System Settings.")
                 .foregroundStyle(Palette.bodyFaint)
                 .font(.footnote)
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onAppear { refreshStatuses() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshStatuses()
+        }
+    }
+
+    private func refreshStatuses() {
+        state.calendarsAuthorized = (calendarObserver.authorizationState == .authorized)
+        state.accessibilityAuthorized = windowReader.isTrusted
+        guard isProperlyBundled else {
+            state.notificationsAuthorized = false
+            return
+        }
+        Task {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            let authorized = settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+            await MainActor.run { state.notificationsAuthorized = authorized }
+        }
+    }
+
+    private func requestCalendar() {
+        guard isProperlyBundled else {
+            state.calendarsAuthorized = false
+            return
+        }
+        Task {
+            _ = try? await calendarObserver.requestAccess()
+            await MainActor.run {
+                state.calendarsAuthorized = (calendarObserver.authorizationState == .authorized)
+            }
+        }
+    }
+
+    private func requestNotifications() {
+        guard isProperlyBundled else {
+            state.notificationsAuthorized = false
+            return
+        }
+        Task {
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            let authorized = settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+            await MainActor.run { state.notificationsAuthorized = authorized }
+        }
     }
 
     @ViewBuilder
