@@ -1,14 +1,28 @@
 import Foundation
 
 final class StubURLProtocol: URLProtocol, @unchecked Sendable {
-    static nonisolated(unsafe) var handler: (@Sendable (URLRequest) -> (HTTPURLResponse, Data))?
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var routes: [String: @Sendable (URLRequest) -> (HTTPURLResponse, Data)] = [:]
+
+    static func register(
+        host: String,
+        handler: @Sendable @escaping (URLRequest) -> (HTTPURLResponse, Data)
+    ) {
+        lock.withLock { routes[host] = handler }
+    }
+
+    static func unregister(host: String) {
+        lock.withLock { _ = routes.removeValue(forKey: host) }
+    }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        guard let handler = Self.handler else {
-            client?.urlProtocol(self, didFailWithError: URLError(.unknown))
+        let host = request.url?.host ?? ""
+        let handler = Self.lock.withLock { Self.routes[host] }
+        guard let handler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
             return
         }
         let (response, data) = handler(request)
