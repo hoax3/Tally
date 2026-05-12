@@ -59,11 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         win.styleMask = [.titled, .closable]
         win.title = "Set up Tally"
         win.isReleasedWhenClosed = false
+        win.setContentSize(NSSize(width: 520, height: 420))
         win.center()
         wizardWindow = win
         NSApp.setActivationPolicy(.regular)
-        win.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        win.makeKeyAndOrderFront(nil)
     }
 
     private func openSettings() {

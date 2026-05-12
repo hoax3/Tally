@@ -8,6 +8,13 @@ struct PermissionsStep: View {
     private let calendarObserver = CalendarObserver()
     private let windowReader = AccessibilityWindowReader()
 
+    // Many AppKit permission APIs assert on a proper .app bundle and crash
+    // when invoked from a bare `swift run` executable. Detect this and skip
+    // those calls gracefully.
+    private var isProperlyBundled: Bool {
+        Bundle.main.bundlePath.hasSuffix(".app")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Permissions")
@@ -18,6 +25,10 @@ struct PermissionsStep: View {
                 explanation: "Reads events for hourly context.",
                 granted: state.calendarsAuthorized
             ) {
+                guard isProperlyBundled else {
+                    state.calendarsAuthorized = false
+                    return
+                }
                 Task {
                     let granted = (try? await calendarObserver.requestAccess()) ?? false
                     await MainActor.run { state.calendarsAuthorized = granted }
@@ -36,10 +47,20 @@ struct PermissionsStep: View {
                 explanation: "Lets Tally surface check-ins outside of the notch.",
                 granted: state.notificationsAuthorized
             ) {
+                guard isProperlyBundled else {
+                    state.notificationsAuthorized = false
+                    return
+                }
                 Task {
                     let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
                     await MainActor.run { state.notificationsAuthorized = granted }
                 }
+            }
+            if !isProperlyBundled {
+                Text("Running unbundled: Calendar and Notifications permissions can only be requested from a packaged .app build. Continue and you can grant them later.")
+                    .foregroundStyle(Palette.bodyDim)
+                    .font(.footnote)
+                    .padding(.top, 4)
             }
             Text("All permissions are optional. You can skip any of them — Tally degrades gracefully.")
                 .foregroundStyle(Palette.bodyFaint)
