@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsStore: SettingsStore!
     private var database: Database?
     private var repository: TimeEntryRepository?
+    private let notchPresenter = NotchPresenter()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -21,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menubar = MenubarController()
         menubar?.onOpenMain = { [weak self] in self?.openMain() }
         menubar?.onOpenSettings = { [weak self] in self?.openSettings() }
-        menubar?.onTriggerSampleCheckIn = { /* wired in Task 22 */ }
+        menubar?.onTriggerSampleCheckIn = { [weak self] in self?.triggerSampleCheckIn() }
 
         Task { [weak self] in
             await self?.bootstrapStore()
@@ -30,6 +31,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !settingsStore.settings.hasCompletedFirstRun {
             presentWizard()
         }
+    }
+
+    private func triggerSampleCheckIn() {
+        let sample = [
+            Suggestion(text: "PR review · acme/web", rank: 1, providerID: "sample", rationale: nil),
+            Suggestion(text: "Slack — design sync w/ Maya", rank: 2, providerID: "sample", rationale: nil),
+            Suggestion(text: "Planning — Q2 roadmap doc", rank: 3, providerID: "sample", rationale: nil),
+        ]
+        notchPresenter.show(
+            hourLabel: "4:00 – 5:00 PM",
+            suggestions: sample,
+            onConfirm: { _ in },
+            onEdit: {},
+            onSkip: {}
+        )
     }
 
     private func presentWizard() {
