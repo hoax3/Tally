@@ -48,8 +48,8 @@ struct MainSplitView: View {
     @ViewBuilder private var detail: some View {
         if let repository {
             switch selection {
-            case .today: TodayEntriesView(repository: repository)
-            case .week:  WeekHistoryView(repository: repository)
+            case .today: HistoryView(repository: repository, mode: .today)
+            case .week:  HistoryView(repository: repository, mode: .week)
             }
         } else {
             VStack {
@@ -60,14 +60,4 @@ struct MainSplitView: View {
             }
         }
     }
-}
-
-// Placeholders — replaced in Tasks 8 and 9.
-struct TodayEntriesView: View {
-    let repository: TimeEntryRepository
-    var body: some View { Text("Today").foregroundStyle(Palette.body) }
-}
-struct WeekHistoryView: View {
-    let repository: TimeEntryRepository
-    var body: some View { Text("This Week").foregroundStyle(Palette.body) }
 }
