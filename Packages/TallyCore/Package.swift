@@ -49,7 +49,8 @@ let package = Package(
         ),
         .testTarget(
             name: "SuggestionEngineTests",
-            dependencies: ["SuggestionEngine", "TallyTesting"]
+            dependencies: ["SuggestionEngine", "TallyTesting"],
+            resources: [.copy("Fixtures")]
         ),
     ],
     swiftLanguageModes: [.v6]

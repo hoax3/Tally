@@ -1,0 +1,7 @@
+{
+  "hourStart": "2026-05-06T14:00:00Z",
+  "appUsage": {"Xcode": 35, "Slack": 15, "Safari": 10},
+  "events": [
+    {"id": "evt-1", "title": "Pairing on auth refactor", "start": "2026-05-06T14:00:00Z", "durationMinutes": 30}
+  ]
+}
