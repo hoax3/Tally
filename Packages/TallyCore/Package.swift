@@ -9,6 +9,7 @@ let package = Package(
         .library(name: "TallyStore", targets: ["TallyStore"]),
         .library(name: "ContextObservers", targets: ["ContextObservers"]),
         .library(name: "SuggestionEngine", targets: ["SuggestionEngine"]),
+        .library(name: "Scheduler", targets: ["Scheduler"]),
         .library(name: "TallyTesting", targets: ["TallyTesting"]),
     ],
     dependencies: [
@@ -32,6 +33,10 @@ let package = Package(
             dependencies: ["TallyKit"]
         ),
         .target(
+            name: "Scheduler",
+            dependencies: ["TallyKit"]
+        ),
+        .target(
             name: "TallyTesting",
             dependencies: ["TallyKit", "SuggestionEngine"]
         ),
@@ -51,6 +56,10 @@ let package = Package(
             name: "SuggestionEngineTests",
             dependencies: ["SuggestionEngine", "TallyTesting"],
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "SchedulerTests",
+            dependencies: ["Scheduler", "TallyTesting"]
         ),
     ],
     swiftLanguageModes: [.v6]
