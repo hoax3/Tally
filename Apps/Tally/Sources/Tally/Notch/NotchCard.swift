@@ -8,6 +8,10 @@ struct NotchCard: View {
     var onEdit: () -> Void
     var onSkip: () -> Void
 
+    @State private var freeText: String = ""
+
+    private var hasSuggestions: Bool { !suggestions.isEmpty }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -22,19 +26,32 @@ struct NotchCard: View {
             Text("What were you doing?")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.body)
-            VStack(spacing: 4) {
-                ForEach(Array(suggestions.prefix(3).enumerated()), id: \.offset) { idx, s in
-                    suggestionRow(idx: idx, suggestion: s)
+
+            if hasSuggestions {
+                VStack(spacing: 4) {
+                    ForEach(Array(suggestions.prefix(3).enumerated()), id: \.offset) { idx, s in
+                        suggestionRow(idx: idx, suggestion: s)
+                    }
                 }
+                HStack {
+                    Text("↵ confirm · E edit · S skip")
+                    Spacer()
+                    Text("\(suggestions.count)/\(suggestions.count)")
+                }
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(Palette.bodyFaint)
+                .padding(.top, 4)
+            } else {
+                freeTextField
+                HStack {
+                    Text("↵ save · S skip")
+                    Spacer()
+                    Text("no suggestions")
+                }
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(Palette.bodyFaint)
+                .padding(.top, 4)
             }
-            HStack {
-                Text("↵ confirm · E edit · S skip")
-                Spacer()
-                Text("\(suggestions.count)/\(suggestions.count)")
-            }
-            .font(.system(size: 9, design: .monospaced))
-            .foregroundStyle(Palette.bodyFaint)
-            .padding(.top, 4)
         }
         .padding(.horizontal, 22)
         .padding(.top, 14)
@@ -49,22 +66,51 @@ struct NotchCard: View {
         .overlay(shortcutOverlay)
     }
 
+    private var freeTextField: some View {
+        TextField("Type what you worked on…", text: $freeText)
+            .textFieldStyle(.plain)
+            .font(.system(size: 12))
+            .foregroundStyle(Palette.body)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.05))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .onSubmit { submitFreeText() }
+    }
+
+    private func submitFreeText() {
+        let trimmed = freeText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        onConfirm(
+            Suggestion(text: trimmed, rank: 1, providerID: "user-typed", rationale: nil)
+        )
+    }
+
     private var shortcutOverlay: some View {
         ZStack {
-            Button("") { if let s = suggestions.first { onConfirm(s) } }
-                .keyboardShortcut(.return, modifiers: [])
-            Button("") { if let s = suggestions.first { onConfirm(s) } }
-                .keyboardShortcut(KeyEquivalent("1"), modifiers: [])
-            Button("") {
-                if suggestions.count > 1 { onConfirm(suggestions[1]) }
+            if hasSuggestions {
+                Button("") { if let s = suggestions.first { onConfirm(s) } }
+                    .keyboardShortcut(.return, modifiers: [])
+                Button("") { if let s = suggestions.first { onConfirm(s) } }
+                    .keyboardShortcut(KeyEquivalent("1"), modifiers: [])
+                Button("") {
+                    if suggestions.count > 1 { onConfirm(suggestions[1]) }
+                }
+                .keyboardShortcut(KeyEquivalent("2"), modifiers: [])
+                Button("") {
+                    if suggestions.count > 2 { onConfirm(suggestions[2]) }
+                }
+                .keyboardShortcut(KeyEquivalent("3"), modifiers: [])
+                Button("") { onEdit() }
+                    .keyboardShortcut(KeyEquivalent("e"), modifiers: [])
+            } else {
+                Button("") { submitFreeText() }
+                    .keyboardShortcut(.return, modifiers: [])
             }
-            .keyboardShortcut(KeyEquivalent("2"), modifiers: [])
-            Button("") {
-                if suggestions.count > 2 { onConfirm(suggestions[2]) }
-            }
-            .keyboardShortcut(KeyEquivalent("3"), modifiers: [])
-            Button("") { onEdit() }
-                .keyboardShortcut(KeyEquivalent("e"), modifiers: [])
             Button("") { onSkip() }
                 .keyboardShortcut(KeyEquivalent("s"), modifiers: [])
         }

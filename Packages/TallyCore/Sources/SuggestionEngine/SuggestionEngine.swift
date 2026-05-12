@@ -1,7 +1,10 @@
 import Foundation
+import OSLog
 import TallyKit
 
 public struct SuggestionEngine: Sendable {
+    private static let log = Logger(subsystem: "ai.tally.app", category: "SuggestionEngine")
+
     private let providers: [any LLMProvider]
 
     public init(provider: any LLMProvider) {
@@ -30,9 +33,16 @@ public struct SuggestionEngine: Sendable {
         var lastError: Error = LLMError.providerUnavailable
         for provider in providers {
             do {
+                Self.log.debug("trying provider \(provider.providerID, privacy: .public)")
+                print("[Tally] SuggestionEngine: trying provider \(provider.providerID)")
                 let response = try await provider.complete(request)
+                let preview = response.rawText.prefix(300)
+                Self.log.info("provider \(response.providerID, privacy: .public) returned \(response.rawText.count) chars; preview = \(preview, privacy: .public)")
+                print("[Tally] SuggestionEngine: \(response.providerID) returned \(response.rawText.count) chars: \(preview)")
                 return try Self.parse(response: response)
             } catch {
+                Self.log.error("provider \(provider.providerID, privacy: .public) failed: \(String(describing: error), privacy: .public)")
+                print("[Tally] SuggestionEngine: provider \(provider.providerID) failed: \(error)")
                 lastError = error
                 continue
             }
@@ -51,7 +61,11 @@ public struct SuggestionEngine: Sendable {
         } catch {
             throw LLMError.decoding("expected JSON array of strings, got: \(cleaned.prefix(200))")
         }
-        return strings.enumerated().map { idx, text in
+        // Drop empty/whitespace-only entries, then re-rank from 1.
+        let nonEmpty = strings
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return nonEmpty.enumerated().map { idx, text in
             Suggestion(
                 text: text,
                 rank: idx + 1,
