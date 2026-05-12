@@ -9,6 +9,17 @@ struct PermissionsStep: View {
     private let calendarObserver = CalendarObserver()
     private let windowReader = AccessibilityWindowReader()
 
+    @State private var calendarStatus: AuthState = .unknown
+    @State private var accessibilityStatus: AuthState = .unknown
+    @State private var notificationsStatus: AuthState = .unknown
+
+    enum AuthState: Equatable {
+        case unknown
+        case notAsked
+        case granted
+        case denied
+    }
+
     // Many AppKit permission APIs assert on a proper .app bundle and crash
     // when invoked from a bare `swift run` executable. Detect this and skip
     // those calls gracefully.
@@ -21,30 +32,31 @@ struct PermissionsStep: View {
             Text("Permissions")
                 .font(.title2)
                 .foregroundStyle(Palette.body)
+
             permRow(
                 label: "Calendar",
                 explanation: "Reads events for hourly context.",
-                granted: state.calendarsAuthorized
-            ) {
-                requestCalendar()
-            }
+                status: calendarStatus,
+                request: requestCalendar,
+                openSettings: { openPrefPane(.calendars) }
+            )
             permRow(
                 label: "Accessibility",
                 explanation: "Reads frontmost window titles for richer suggestions.",
-                granted: state.accessibilityAuthorized
-            ) {
-                windowReader.requestTrust()
-                state.accessibilityAuthorized = windowReader.isTrusted
-            }
+                status: accessibilityStatus,
+                request: requestAccessibility,
+                openSettings: { openPrefPane(.accessibility) }
+            )
             permRow(
                 label: "Notifications",
                 explanation: "Lets Tally surface check-ins outside of the notch.",
-                granted: state.notificationsAuthorized
-            ) {
-                requestNotifications()
-            }
+                status: notificationsStatus,
+                request: requestNotifications,
+                openSettings: { openPrefPane(.notifications) }
+            )
+
             if !isProperlyBundled {
-                Text("Running unbundled: Calendar and Notifications permissions can only be requested from a packaged .app build. Continue and you can grant them later.")
+                Text("Running unbundled — Calendar and Notifications can only be requested from a packaged .app. Use ./scripts/build-app.sh debug --open to build one.")
                     .foregroundStyle(Palette.bodyDim)
                     .font(.footnote)
                     .padding(.top, 4)
@@ -55,64 +67,121 @@ struct PermissionsStep: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onAppear { refreshStatuses() }
+        .onAppear { refreshAll() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            refreshStatuses()
+            refreshAll()
         }
     }
 
-    private func refreshStatuses() {
-        state.calendarsAuthorized = (calendarObserver.authorizationState == .authorized)
-        state.accessibilityAuthorized = windowReader.isTrusted
+    // MARK: - Status refresh
+
+    private func refreshAll() {
+        calendarStatus = currentCalendarStatus()
+        accessibilityStatus = currentAccessibilityStatus()
+        refreshNotificationsStatus()
+        propagateToWizardState()
+    }
+
+    private func currentCalendarStatus() -> AuthState {
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .notDetermined:                return .notAsked
+        case .fullAccess, .writeOnly:       return .granted
+        case .denied, .restricted:          return .denied
+        @unknown default:                   return .notAsked
+        }
+    }
+
+    private func currentAccessibilityStatus() -> AuthState {
+        // AX has no "denied" state via the API — once the user has been to
+        // System Settings (or via requestTrust), it's either trusted or not.
+        // We can't distinguish "never asked" from "asked, not added" — treat
+        // the not-trusted case as .notAsked so the button stays actionable.
+        windowReader.isTrusted ? .granted : .notAsked
+    }
+
+    private func refreshNotificationsStatus() {
         guard isProperlyBundled else {
-            state.notificationsAuthorized = false
+            notificationsStatus = .notAsked
             return
         }
         Task {
             let settings = await UNUserNotificationCenter.current().notificationSettings()
-            let authorized = settings.authorizationStatus == .authorized
-                || settings.authorizationStatus == .provisional
-            await MainActor.run { state.notificationsAuthorized = authorized }
-        }
-    }
-
-    private func requestCalendar() {
-        guard isProperlyBundled else {
-            state.calendarsAuthorized = false
-            return
-        }
-        Task {
-            _ = try? await calendarObserver.requestAccess()
+            let mapped: AuthState
+            switch settings.authorizationStatus {
+            case .notDetermined:                    mapped = .notAsked
+            case .authorized, .provisional, .ephemeral: mapped = .granted
+            case .denied:                           mapped = .denied
+            @unknown default:                       mapped = .notAsked
+            }
             await MainActor.run {
-                state.calendarsAuthorized = (calendarObserver.authorizationState == .authorized)
+                notificationsStatus = mapped
+                propagateToWizardState()
             }
         }
     }
 
-    private func requestNotifications() {
-        guard isProperlyBundled else {
-            state.notificationsAuthorized = false
-            return
-        }
+    private func propagateToWizardState() {
+        state.calendarsAuthorized = (calendarStatus == .granted)
+        state.accessibilityAuthorized = (accessibilityStatus == .granted)
+        state.notificationsAuthorized = (notificationsStatus == .granted)
+    }
+
+    // MARK: - Requests
+
+    private func requestCalendar() {
+        guard isProperlyBundled else { return }
         Task {
-            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            let authorized = settings.authorizationStatus == .authorized
-                || settings.authorizationStatus == .provisional
-            await MainActor.run { state.notificationsAuthorized = authorized }
+            _ = try? await calendarObserver.requestAccess()
+            await MainActor.run { refreshAll() }
         }
     }
+
+    private func requestAccessibility() {
+        windowReader.requestTrust()
+        // requestTrust just opens the prompt; the actual grant happens in
+        // System Settings → Privacy → Accessibility. didBecomeActiveNotification
+        // will refresh when the user returns.
+    }
+
+    private func requestNotifications() {
+        guard isProperlyBundled else { return }
+        Task {
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            refreshNotificationsStatus()
+        }
+    }
+
+    // MARK: - Settings pane links
+
+    private enum PrefPane {
+        case calendars, accessibility, notifications
+        var urlString: String {
+            switch self {
+            case .calendars:       return "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars"
+            case .accessibility:   return "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+            case .notifications:   return "x-apple.systempreferences:com.apple.preference.notifications"
+            }
+        }
+    }
+
+    private func openPrefPane(_ pane: PrefPane) {
+        guard let url = URL(string: pane.urlString) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    // MARK: - Row
 
     @ViewBuilder
     private func permRow(
         label: String,
         explanation: String,
-        granted: Bool,
-        request: @escaping () -> Void
+        status: AuthState,
+        request: @escaping () -> Void,
+        openSettings: @escaping () -> Void
     ) -> some View {
         HStack(spacing: 12) {
             Circle()
-                .fill(granted ? Palette.accent : Palette.bodyFaint)
+                .fill(dotColor(for: status))
                 .frame(width: 8, height: 8)
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
@@ -121,12 +190,43 @@ struct PermissionsStep: View {
                 Text(explanation)
                     .foregroundStyle(Palette.bodyDim)
                     .font(.caption)
+                if status == .denied {
+                    Text("Previously denied — change in System Settings.")
+                        .foregroundStyle(Color.orange)
+                        .font(.caption2)
+                }
             }
             Spacer()
-            Button(granted ? "Granted" : "Request") { request() }
-                .disabled(granted)
-                .tint(Palette.accent)
+            actionButton(for: status, request: request, openSettings: openSettings)
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func actionButton(
+        for status: AuthState,
+        request: @escaping () -> Void,
+        openSettings: @escaping () -> Void
+    ) -> some View {
+        switch status {
+        case .granted:
+            Text("Granted")
+                .font(.caption)
+                .foregroundStyle(Palette.accent)
+        case .denied:
+            Button("Open Settings") { openSettings() }
+                .tint(.orange)
+        case .notAsked, .unknown:
+            Button("Request") { request() }
+                .tint(Palette.accent)
+        }
+    }
+
+    private func dotColor(for status: AuthState) -> Color {
+        switch status {
+        case .granted:                  return Palette.accent
+        case .denied:                   return .orange
+        case .notAsked, .unknown:       return Palette.bodyFaint
+        }
     }
 }
