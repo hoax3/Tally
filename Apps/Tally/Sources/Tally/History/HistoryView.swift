@@ -51,12 +51,36 @@ struct HistoryView: View {
     private var entriesList: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(viewModel.entries) { entry in
-                    row(for: entry)
-                    Divider().background(Palette.hairline)
+                if mode == .today {
+                    ForEach(viewModel.entries) { entry in
+                        row(for: entry)
+                        Divider().background(Palette.hairline)
+                    }
+                } else {
+                    ForEach(viewModel.groupedByDay) { group in
+                        dayHeader(group)
+                        ForEach(group.entries) { entry in
+                            row(for: entry)
+                            Divider().background(Palette.hairline)
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private func dayHeader(_ group: HistoryViewModel.DayGroup) -> some View {
+        HStack {
+            Text(group.day.formatted(date: .abbreviated, time: .omitted).uppercased())
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(Palette.bodyFaint)
+            Spacer()
+            Text(String(format: "%.1fh", group.billableHours))
+                .font(.system(size: 10, design: .monospaced))
+                .foregroundStyle(Palette.accent)
+        }
+        .padding(.top, 14)
+        .padding(.bottom, 4)
     }
 
     private func row(for entry: TimeEntry) -> some View {

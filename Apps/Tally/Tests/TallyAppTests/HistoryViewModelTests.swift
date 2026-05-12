@@ -27,6 +27,24 @@ struct HistoryViewModelTests {
         #expect(vm.entries.map(\.description) == ["today"])
     }
 
+    @Test("groupedByDay returns entries clustered by calendar day in chronological order")
+    @MainActor
+    func groupedByDayClusters() async throws {
+        let repo = try await makeStore()
+        let day1 = Fixtures.referenceInstant
+        let day2 = day1.addingTimeInterval(86_400)
+        try await repo.upsert(Fixtures.timeEntry(hourStart: day2, description: "day2"))
+        try await repo.upsert(Fixtures.timeEntry(hourStart: day1, description: "day1-a"))
+        try await repo.upsert(Fixtures.timeEntry(hourStart: day1.addingTimeInterval(3600), description: "day1-b"))
+
+        let vm = HistoryViewModel(repository: repo, clock: FixedClock(now: day2))
+        await vm.loadThisWeek()
+        let groups = vm.groupedByDay
+        #expect(groups.count == 2)
+        #expect(groups[0].entries.map(\.description) == ["day1-a", "day1-b"])
+        #expect(groups[1].entries.map(\.description) == ["day2"])
+    }
+
     @Test("billableTotalHours sums billable entries only")
     @MainActor
     func totalHoursSums() async throws {

@@ -60,4 +60,24 @@ public final class HistoryViewModel {
             .filter { $0.billable }
             .reduce(0.0) { $0 + $1.hourEnd.timeIntervalSince($1.hourStart) / 3600 }
     }
+
+    public struct DayGroup: Identifiable {
+        public let id: Date
+        public let day: Date
+        public let entries: [TimeEntry]
+        public var billableHours: Double {
+            entries
+                .filter { $0.billable }
+                .reduce(0.0) { $0 + $1.hourEnd.timeIntervalSince($1.hourStart) / 3600 }
+        }
+    }
+
+    public var groupedByDay: [DayGroup] {
+        let groups = Dictionary(grouping: entries, by: { calendar.startOfDay(for: $0.hourStart) })
+        return groups
+            .map { day, list in
+                DayGroup(id: day, day: day, entries: list.sorted { $0.hourStart < $1.hourStart })
+            }
+            .sorted { $0.day < $1.day }
+    }
 }
