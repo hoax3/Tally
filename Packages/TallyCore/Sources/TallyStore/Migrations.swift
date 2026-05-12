@@ -25,6 +25,17 @@ public enum Migrations {
             try db.create(index: "idx_time_entries_hour_start", on: "time_entries", columns: ["hour_start"])
         }
 
+        migrator.registerMigration("v2_context_snapshots") { db in
+            try db.create(table: "context_snapshots") { t in
+                t.autoIncrementedPrimaryKey("rowid")
+                t.column("captured_at", .datetime).notNull()
+                t.column("front_app", .text).notNull()
+                t.column("window_title", .text)
+                t.column("calendar_event_id", .text)
+            }
+            try db.create(index: "idx_context_snapshots_captured_at", on: "context_snapshots", columns: ["captured_at"])
+        }
+
         try migrator.migrate(db.writer)
     }
 }
