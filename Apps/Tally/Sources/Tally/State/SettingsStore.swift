@@ -5,8 +5,18 @@ import Observation
 @MainActor
 public final class SettingsStore {
     public var settings: AppSettings {
-        didSet { persist() }
+        didSet {
+            persist()
+            onChange?(oldValue, settings)
+        }
     }
+
+    /// Fires after `settings` is mutated and persisted. Used by AppDelegate
+    /// to react to live changes (e.g. rebuilding the Scheduler when workday
+    /// hours change). Not @Observable to keep this outside SwiftUI's
+    /// rendering pipeline — purely an imperative side-effect hook.
+    @ObservationIgnored
+    public var onChange: ((AppSettings, AppSettings) -> Void)?
 
     private let defaults: UserDefaults
     private let storageKey = "tally.appSettings.v1"

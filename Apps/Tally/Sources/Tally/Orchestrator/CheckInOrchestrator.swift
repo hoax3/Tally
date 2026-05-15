@@ -8,7 +8,8 @@ import SuggestionEngine
 final class CheckInOrchestrator {
     private let ringBuffer: ContextRingBuffer
     private let calendarObserver: CalendarObserver
-    private let suggestionEngine: SuggestionEngine
+    /// Replaced live when the user changes provider in Settings.
+    var suggestionEngine: SuggestionEngine
     private let presenter: NotchPresenter
     private let repository: TimeEntryRepository
     private let settingsStore: SettingsStore
@@ -34,7 +35,11 @@ final class CheckInOrchestrator {
 
     /// Called by the Scheduler at each fire instant. `instant` is the top of
     /// the hour (or cadence boundary) that just ticked.
-    func performCheckIn(at instant: Date) async {
+    ///
+    /// - Parameter onResolved: Optional callback fired when the panel closes
+    ///   for any reason (confirm / skip / dismiss / Escape). Used by the
+    ///   catch-up controller to advance through the queue of missed hours.
+    func performCheckIn(at instant: Date, onResolved: (() -> Void)? = nil) async {
         let hourStart = floorToHour(instant)
         let hourEnd = hourStart.addingTimeInterval(3600)
 
@@ -70,10 +75,10 @@ final class CheckInOrchestrator {
             onConfirm: { [weak self] selected in
                 Task { [weak self] in await self?.persistConfirmed(selected, hourStart: hourStart) }
             },
-            onEdit: { /* edit flow deferred to Phase 1D */ },
             onSkip: { [weak self] in
                 Task { [weak self] in await self?.persistSkipped(hourStart: hourStart) }
-            }
+            },
+            onClose: { onResolved?() }
         )
     }
 

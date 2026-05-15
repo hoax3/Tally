@@ -28,10 +28,12 @@ public struct ClaudeProvider: LLMProvider {
         urlReq.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
         urlReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
+        // Note: Anthropic deprecated `temperature` for newer Claude models
+        // (e.g. claude-opus-4-7, which we default to), so we omit it. The
+        // server uses its default sampling for the selected model.
         let body: [String: Any] = [
             "model": model,
             "max_tokens": request.maxOutputTokens,
-            "temperature": request.temperature,
             "system": request.systemPrompt,
             "messages": [
                 ["role": "user", "content": request.userPrompt],

@@ -53,10 +53,26 @@ mkdir -p "$BUNDLE_DIR/Contents/Resources"
 cp "$EXECUTABLE_PATH" "$BUNDLE_DIR/Contents/MacOS/Tally"
 cp "$PLIST_PATH" "$BUNDLE_DIR/Contents/Info.plist"
 
-echo "→ ad-hoc signing (no Developer ID; suitable for local launch only)"
-# Plain ad-hoc signature without hardened runtime. TCC prompts fail more often
-# when '--options runtime' is enabled on ad-hoc signed bundles.
-codesign --force --deep --sign - "$BUNDLE_DIR"
+# Prefer a persistent self-signed identity over ad-hoc so the binary's
+# code-signing identity stays stable across builds. That stability lets the
+# macOS Keychain ACL recognize the binary across rebuilds, so "Always Allow"
+# actually sticks instead of re-prompting on every launch.
+#
+# To set up the cert: open Keychain Access → menu Certificate Assistant →
+# Create a Certificate… → Name "Tally Dev", Identity Type "Self Signed Root",
+# Certificate Type "Code Signing". Defaults for everything else.
+SIGN_IDENTITY="Tally Dev"
+# Try the self-signed cert first; codesign uses it even when find-identity
+# filters it out for not being root-trusted. Fall back to ad-hoc if the
+# identity isn't present at all.
+if codesign --force --deep --sign "$SIGN_IDENTITY" --identifier ai.tally.app "$BUNDLE_DIR" 2>/dev/null; then
+    echo "→ signed with '$SIGN_IDENTITY' (stable identity)"
+else
+    echo "→ ad-hoc signing (no '$SIGN_IDENTITY' cert; keychain ACL won't persist across builds)"
+    # Plain ad-hoc signature without hardened runtime. TCC prompts fail more
+    # often when '--options runtime' is enabled on ad-hoc signed bundles.
+    codesign --force --deep --sign - "$BUNDLE_DIR"
+fi
 
 echo "built: $BUNDLE_DIR"
 if [ $OPEN_AFTER -eq 1 ]; then

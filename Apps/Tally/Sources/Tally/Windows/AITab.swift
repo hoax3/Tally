@@ -18,6 +18,7 @@ struct AITab: View {
                     Text("Foundation Models (on-device, free)").tag(AppSettings.Provider.foundationModels)
                     Text("Claude (BYOK)").tag(AppSettings.Provider.claude)
                     Text("OpenAI (BYOK)").tag(AppSettings.Provider.openai)
+                    Text("Ollama (local)").tag(AppSettings.Provider.ollama)
                     Text("None (free-text only)").tag(AppSettings.Provider.none)
                 }
                 .pickerStyle(.radioGroup)
@@ -32,6 +33,15 @@ struct AITab: View {
                 Section("OpenAI API key") {
                     SecureField("sk-…", text: $openAIKey)
                     Button("Save key") { saveKey(openAIKey, name: ProviderResolver.openAIKeyName) }
+                }
+            }
+            if settings.settings.provider == .ollama {
+                Section("Ollama") {
+                    TextField("Model", text: $settings.settings.ollamaModel)
+                    TextField("Endpoint", text: $settings.settings.ollamaEndpoint)
+                    Text("Default endpoint is http://localhost:11434/api/chat. Make sure `ollama serve` is running and the model is pulled (e.g. `ollama pull gemma4`).")
+                        .font(.caption)
+                        .foregroundStyle(Palette.bodyDim)
                 }
             }
             Section("Suggestions") {
@@ -60,8 +70,17 @@ struct AITab: View {
             PrivacyPanel()
         }
         .onAppear {
-            claudeKey = (try? keychain.get(ProviderResolver.claudeKeyName)) ?? ""
-            openAIKey = (try? keychain.get(ProviderResolver.openAIKeyName)) ?? ""
+            // Only read the key for the currently-selected provider to avoid
+            // unnecessary Keychain access prompts when the user is on Foundation
+            // Models or otherwise hasn't configured a remote provider.
+            switch settings.settings.provider {
+            case .claude:
+                claudeKey = (try? keychain.get(ProviderResolver.claudeKeyName)) ?? ""
+            case .openai:
+                openAIKey = (try? keychain.get(ProviderResolver.openAIKeyName)) ?? ""
+            case .foundationModels, .ollama, .none:
+                break
+            }
         }
     }
 

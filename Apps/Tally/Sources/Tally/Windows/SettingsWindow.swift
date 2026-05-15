@@ -32,6 +32,8 @@ struct SettingsRootView: View {
                 .tabItem { Label("Schedule", systemImage: "calendar") }
             AITab(settings: settings)
                 .tabItem { Label("AI", systemImage: "sparkles") }
+            IntegrationsTab(settings: settings)
+                .tabItem { Label("Integrations", systemImage: "arrow.triangle.2.circlepath") }
         }
         .padding(20)
         .frame(minWidth: 540, minHeight: 420)

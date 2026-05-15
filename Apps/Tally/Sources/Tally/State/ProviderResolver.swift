@@ -27,6 +27,11 @@ public struct ProviderResolver: Sendable {
                 chain.append(OpenAIProvider(apiKey: key))
             }
             chain.append(FoundationModelsProvider())
+        case .ollama:
+            if let url = URL(string: settings.ollamaEndpoint) {
+                chain.append(OllamaProvider(model: settings.ollamaModel, endpoint: url))
+            }
+            chain.append(FoundationModelsProvider())
         case .none:
             chain.append(FoundationModelsProvider())
         }
