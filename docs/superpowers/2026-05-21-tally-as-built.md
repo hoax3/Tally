@@ -239,7 +239,7 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 3. ~~Task 16 menubar badge~~ — shipped as part of 1D
 4. ~~Phase 2 Harvest~~ — [Phase 2 plan](plans/2026-05-21-tally-phase2-harvest-export.md) ✅ tagged `phase2-complete`
 5. ~~Phase 3A composable morning brief~~ — [Phase 3A plan](plans/2026-05-27-tally-phase3a-morning-brief.md) ✅ tagged `phase3a-morning-brief-complete`
-6. **v1 release readiness** — Sparkle wiring (currently a stub), notarization, dist polish, final UX pass (plan TBD)
+6. **v1 release readiness** — [plan](plans/2026-05-28-tally-v1-release-readiness.md) (Sparkle SPM + EdDSA-signed appcast, full notarization, `release.sh` driver, manual checklist consolidation)
 7. _Post-v1:_ Toggl + Clio sinks (drop into the existing `TimeEntrySink` protocol)
 8. _Post-v1:_ Mac App Store distribution prep
 
@@ -260,3 +260,4 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-27 | Phase 3A plan written: composable morning brief (agenda / yesterday / focus blocks). Phase 3B (Toggl/Clio) and 3C (MAS) deferred |
 | 2026-05-28 | Phase 3A implemented: `MorningBriefModel` / `MorningBriefBlock`, `morningBriefBlocks` setting + ScheduleTab toggles, `MorningBriefFocusPrompt`, `MorningBriefComposer`, runner rewired through composer, block-aware `MorningBriefCard`; TallyCore 98/31 + app 33/8 green; tag `phase3a-morning-brief-complete` |
 | 2026-05-28 | **v1 scope decision:** Harvest is the only integration in v1. Toggl + Clio deferred to post-release (drop into existing `TimeEntrySink`). MAS also post-release. IntegrationsTab "Coming in Phase 3" heading retitled to "Coming after v1". Next planning artifact is a v1 release-readiness plan (Sparkle + notarization + polish) — not a Phase 3B plan |
+| 2026-05-28 | [v1 release-readiness plan](plans/2026-05-28-tally-v1-release-readiness.md) written: real Sparkle 2 integration (no stub), EdDSA-signed appcast hosted in-repo at `appcast/appcast.xml`, GitHub Releases for DMG hosting, `scripts/release.sh` as one-shot driver |
