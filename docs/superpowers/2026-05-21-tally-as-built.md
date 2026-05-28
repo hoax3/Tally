@@ -53,18 +53,20 @@ billy-ng/
 
 | Area | Spec phase | Plan | As-built |
 |------|------------|------|----------|
-| TallyKit / TallyStore / observers / suggestion engine | 1 | 1A ✅ | Done |
-| Scheduler + workday gating | 1 | 1C ✅ | Done (`Scheduler` target) |
-| Menubar app, settings (General/Schedule/AI), wizard, notch, history | 1 | 1B ✅ | Done |
+| TallyKit / TallyStore / observers / suggestion engine | 1 | 1A ✅ | Done — tag `phase1a-backend-complete` |
+| Scheduler + workday gating | 1 | 1C ✅ | Done (`Scheduler` target) — tag `phase1c-scheduler-integration-complete` |
+| Menubar app, settings (General/Schedule/AI), wizard, notch, history | 1 | 1B ✅ | Done — tag `phase1b-app-ui-complete` |
 | Hourly check-in pipeline | 1 | 1C ✅ | Done (`CheckInOrchestrator` + `Scheduler`) |
-| Wake catch-up | 1 (spec); deferred in 1C | — | **Done** (`CatchupController`, `CatchupDetector`, `CatchupSummaryCard`) |
-| Morning brief | 3 | — | **Partial** (`MorningBriefRunner` — yesterday stats only; no agenda/LLM focus blocks) |
-| Harvest export | 2 | — | **Partial** (PAT + manual export; no sink protocol / mapping / auto-push) |
-| CSV export | 1 debug (`CSVSink`) | — | **Done** (app `CSVExporter`, not a package module) |
-| Ollama / LM Studio providers | — | — | **Done** (not in original spec) |
-| Signed DMG + Sparkle | 1 | 1C Task 6 ❌ | `build-app.sh` only |
-| Toggl / Clio | 3 | — | Not started |
-| Mac App Store | 3 | — | Not started |
+| Wake catch-up | 1 (spec); deferred in 1C | 1D ✅ | Done (`CatchupController`, `CatchupDetector`, `CatchupSummaryCard`) |
+| Prefetch, idle hour, auto-draft, About, login items, lunch/quiet, privacy panel, context DB, dist.sh, Sparkle stub, history edit | 1 | 1D ✅ | Done — tag `phase1d-complete` |
+| Menubar missed-hour + sync-issue badges | 1/2 | 1D / 2 ✅ | Done (`MenubarController.setMissedHourCount` / `setSyncIssueCount`) |
+| Morning brief (yesterday stats) | 3 | — | Partial — agenda + focus blocks pending in [Phase 3A plan](plans/2026-05-27-tally-phase3a-morning-brief.md) |
+| Harvest export (sink protocol, mapping, auto-push, sync issues) | 2 | 2 ✅ | Done — tag `phase2-complete` |
+| CSV export | 1 debug (`CSVSink`) | — | Done (app `CSVExporter`, not a package module) |
+| Ollama / LM Studio providers | — | — | Done (not in original spec) |
+| Signed DMG + Sparkle | 1 | 1C Task 6 / 1D ✅ | `build-app.sh` + `scripts/dist.sh`; Sparkle stub only |
+| Toggl / Clio | 3 | — | Not started (Phase 3B) |
+| Mac App Store | 3 | — | Not started (Phase 3C) |
 
 ---
 
@@ -216,10 +218,12 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 ## Next planning artifacts (ordered)
 
 1. ~~As-built reconciliation~~ (this document)
-2. ~~`plans/2026-05-21-tally-phase1d-completion.md`~~ — [Phase 1D plan](plans/2026-05-21-tally-phase1d-completion.md)
-3. **Task 16** — menubar missed-hour count badge ([1D plan follow-up](plans/2026-05-21-tally-phase1d-completion.md#follow-up--task-16-menubar-missed-hour-badge-post-1d)); can ship before or with Phase 2
-4. ~~`plans/2026-05-21-tally-phase2-harvest-export.md`~~ — [Phase 2 plan](plans/2026-05-21-tally-phase2-harvest-export.md) (implemented)
-5. `plans/2026-05-21-tally-phase3-brief-integrations.md` — full brief, Toggl/Clio, MAS
+2. ~~Phase 1D plan~~ — [Phase 1D plan](plans/2026-05-21-tally-phase1d-completion.md) ✅ tagged `phase1d-complete`
+3. ~~Task 16 menubar badge~~ — shipped as part of 1D
+4. ~~Phase 2 Harvest~~ — [Phase 2 plan](plans/2026-05-21-tally-phase2-harvest-export.md) ✅ tagged `phase2-complete`
+5. **Phase 3A — composable morning brief** ([plan](plans/2026-05-27-tally-phase3a-morning-brief.md))
+6. Phase 3B — Toggl + Clio sinks (plan TBD)
+7. Phase 3C — Mac App Store distribution prep (plan TBD)
 
 ---
 
@@ -234,3 +238,5 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-21 | Phase 2 (Harvest export) implemented — `ExportSinks` module, `HarvestSink`, mapping rules, auto-push, sync-issue badge |
 | 2026-05-25 | Fixed repeating Keychain prompts in Integrations tab (`isConnected` was calling `KeychainStore.get` on every SwiftUI body recompute; now reads cached `@State pat`) |
 | 2026-05-27 | Phase 1D automated verification green (TallyCore 88/29, app 24/7, `build-app.sh` signs stably); awaiting manual UI checklist before `phase1d-complete` tag |
+| 2026-05-27 | Tagged `phase1d-complete` and backfilled `phase2-complete` on commit `98340f8` |
+| 2026-05-27 | Phase 3A plan written: composable morning brief (agenda / yesterday / focus blocks). Phase 3B (Toggl/Clio) and 3C (MAS) deferred |
