@@ -147,7 +147,7 @@ struct IntegrationsTab: View {
     }
 
     private var comingSoonSection: some View {
-        Section("Coming in Phase 3") {
+        Section("Coming after v1") {
             Label("Toggl Track", systemImage: "clock.badge.questionmark")
                 .foregroundStyle(Palette.bodyDim)
             Label("Clio", systemImage: "clock.badge.questionmark")

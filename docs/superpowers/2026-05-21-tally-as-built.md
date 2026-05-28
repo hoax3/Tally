@@ -49,6 +49,23 @@ billy-ng/
 
 ---
 
+## v1 release scope
+
+**In:** every row in the matrix below marked Done. v1 ships as a signed +
+notarized DMG (Sparkle for self-update) with **Harvest** as the only
+billing-platform integration. CSV export remains as the no-credentials
+fallback.
+
+**Out (post-v1):**
+- Toggl + Clio sinks
+- Mac App Store distribution
+
+The `ExportSinks` package and `TimeEntrySink` protocol already exist (Phase 2),
+so adding additional sinks post-release is a contained surface — they don't
+block v1.
+
+---
+
 ## Phase coverage matrix
 
 | Area | Spec phase | Plan | As-built |
@@ -65,8 +82,8 @@ billy-ng/
 | CSV export | 1 debug (`CSVSink`) | — | Done (app `CSVExporter`, not a package module) |
 | Ollama / LM Studio providers | — | — | Done (not in original spec) |
 | Signed DMG + Sparkle | 1 | 1C Task 6 / 1D ✅ | `build-app.sh` + `scripts/dist.sh`; Sparkle stub only |
-| Toggl / Clio | 3 | — | Not started (Phase 3B) |
-| Mac App Store | 3 | — | Not started (Phase 3C) |
+| Toggl / Clio | 3 | — | **Post-v1** — deferred; v1 ships with Harvest as the only integration |
+| Mac App Store | 3 | — | **Post-v1** — deferred; v1 ships as signed DMG + Sparkle |
 
 ---
 
@@ -222,8 +239,9 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 3. ~~Task 16 menubar badge~~ — shipped as part of 1D
 4. ~~Phase 2 Harvest~~ — [Phase 2 plan](plans/2026-05-21-tally-phase2-harvest-export.md) ✅ tagged `phase2-complete`
 5. ~~Phase 3A composable morning brief~~ — [Phase 3A plan](plans/2026-05-27-tally-phase3a-morning-brief.md) ✅ tagged `phase3a-morning-brief-complete`
-6. **Phase 3B — Toggl + Clio sinks** (plan TBD)
-7. Phase 3C — Mac App Store distribution prep (plan TBD)
+6. **v1 release readiness** — Sparkle wiring (currently a stub), notarization, dist polish, final UX pass (plan TBD)
+7. _Post-v1:_ Toggl + Clio sinks (drop into the existing `TimeEntrySink` protocol)
+8. _Post-v1:_ Mac App Store distribution prep
 
 ---
 
@@ -241,3 +259,4 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-27 | Tagged `phase1d-complete` and backfilled `phase2-complete` on commit `98340f8` |
 | 2026-05-27 | Phase 3A plan written: composable morning brief (agenda / yesterday / focus blocks). Phase 3B (Toggl/Clio) and 3C (MAS) deferred |
 | 2026-05-28 | Phase 3A implemented: `MorningBriefModel` / `MorningBriefBlock`, `morningBriefBlocks` setting + ScheduleTab toggles, `MorningBriefFocusPrompt`, `MorningBriefComposer`, runner rewired through composer, block-aware `MorningBriefCard`; TallyCore 98/31 + app 33/8 green; tag `phase3a-morning-brief-complete` |
+| 2026-05-28 | **v1 scope decision:** Harvest is the only integration in v1. Toggl + Clio deferred to post-release (drop into existing `TimeEntrySink`). MAS also post-release. IntegrationsTab "Coming in Phase 3" heading retitled to "Coming after v1". Next planning artifact is a v1 release-readiness plan (Sparkle + notarization + polish) — not a Phase 3B plan |
