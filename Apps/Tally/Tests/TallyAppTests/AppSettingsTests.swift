@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import TallyKit
 @testable import Tally
 
 @Suite("AppSettings")
@@ -16,6 +17,12 @@ struct AppSettingsTests {
         #expect(s.hasCompletedFirstRun == false)
     }
 
+    @Test("default morningBriefBlocks contains all three blocks")
+    func defaultBriefBlocksAllEnabled() {
+        let s = AppSettings()
+        #expect(s.morningBriefBlocks == Set(MorningBriefBlock.allCases))
+    }
+
     @Test("Codable round-trip preserves all fields")
     func codableRoundTrip() throws {
         var s = AppSettings()
@@ -25,5 +32,14 @@ struct AppSettingsTests {
         let data = try JSONEncoder().encode(s)
         let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
         #expect(decoded == s)
+    }
+
+    @Test("Codable round-trip preserves a custom morningBriefBlocks subset")
+    func codableRoundTripBriefBlocks() throws {
+        var s = AppSettings()
+        s.morningBriefBlocks = [.yesterday]
+        let data = try JSONEncoder().encode(s)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        #expect(decoded.morningBriefBlocks == [.yesterday])
     }
 }

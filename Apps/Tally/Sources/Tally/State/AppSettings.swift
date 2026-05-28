@@ -1,4 +1,5 @@
 import Foundation
+import TallyKit
 import ExportSinks
 
 public struct AppSettings: Equatable, Codable, Sendable {
@@ -51,6 +52,7 @@ public struct AppSettings: Equatable, Codable, Sendable {
     public var catchupPolicy: CatchupPolicy
     public var morningBriefEnabled: Bool
     public var morningBriefAt: TimeOfDay
+    public var morningBriefBlocks: Set<MorningBriefBlock>
     public var provider: Provider
     public var suggestionCount: Int
     public var promptStyle: PromptStyle
@@ -90,6 +92,7 @@ public struct AppSettings: Equatable, Codable, Sendable {
         // Default to 10 min before workdayStart (9:00) so the brief lands
         // just before the user starts logging.
         morningBriefAt = .init(hour: 8, minute: 50)
+        morningBriefBlocks = [.agenda, .yesterday, .focus]
         provider = .foundationModels
         suggestionCount = 3
         promptStyle = .terse
@@ -131,6 +134,7 @@ public struct AppSettings: Equatable, Codable, Sendable {
         self.catchupPolicy = try c.decodeIfPresent(CatchupPolicy.self, forKey: .catchupPolicy) ?? d.catchupPolicy
         self.morningBriefEnabled = try c.decodeIfPresent(Bool.self, forKey: .morningBriefEnabled) ?? d.morningBriefEnabled
         self.morningBriefAt = try c.decodeIfPresent(TimeOfDay.self, forKey: .morningBriefAt) ?? d.morningBriefAt
+        self.morningBriefBlocks = try c.decodeIfPresent(Set<MorningBriefBlock>.self, forKey: .morningBriefBlocks) ?? d.morningBriefBlocks
         self.provider = try c.decodeIfPresent(Provider.self, forKey: .provider) ?? d.provider
         self.suggestionCount = try c.decodeIfPresent(Int.self, forKey: .suggestionCount) ?? d.suggestionCount
         self.promptStyle = try c.decodeIfPresent(PromptStyle.self, forKey: .promptStyle) ?? d.promptStyle
