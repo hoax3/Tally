@@ -32,15 +32,16 @@ public struct FoundationModelsProvider: LLMProvider {
         #if canImport(FoundationModels)
         if #available(macOS 26.0, *) {
             let session = LanguageModelSession(instructions: { request.systemPrompt })
+            let options = GenerationOptions(maximumResponseTokens: request.maxOutputTokens)
             do {
-                let response = try await session.respond(to: request.userPrompt)
+                let response = try await session.respond(to: request.userPrompt, options: options)
                 return LLMResponse(
                     providerID: providerID,
                     modelID: modelID,
                     rawText: response.content
                 )
             } catch {
-                throw LLMError.providerUnavailable
+                throw Self.mapGenerationError(error)
             }
         }
         throw LLMError.providerUnavailable
@@ -48,4 +49,37 @@ public struct FoundationModelsProvider: LLMProvider {
         throw LLMError.providerUnavailable
         #endif
     }
+
+    #if canImport(FoundationModels)
+    @available(macOS 26.0, *)
+    private static func mapGenerationError(_ error: Error) -> LLMError {
+        if let genError = error as? LanguageModelSession.GenerationError {
+            switch genError {
+            case .unsupportedLanguageOrLocale:
+                return .generationFailed(
+                    providerID: "foundation-models",
+                    message: "Unsupported language or locale for on-device model."
+                )
+            case .exceededContextWindowSize:
+                return .generationFailed(
+                    providerID: "foundation-models",
+                    message: "Prompt exceeded the on-device model context window."
+                )
+            default:
+                return .generationFailed(
+                    providerID: "foundation-models",
+                    message: String(describing: genError)
+                )
+            }
+        }
+        return .generationFailed(
+            providerID: "foundation-models",
+            message: String(describing: error)
+        )
+    }
+    #else
+    private static func mapGenerationError(_ error: Error) -> LLMError {
+        .generationFailed(providerID: "foundation-models", message: String(describing: error))
+    }
+    #endif
 }

@@ -9,8 +9,18 @@ struct AITab: View {
     @State private var openAIKey: String = ""
     @State private var lastSavedNote: String?
     @State private var privacyPanelOpen: Bool = false
+    @State private var foundationModelsAvailability: FoundationModelsAvailability?
 
     private let keychain = KeychainStore()
+
+    private var showsFoundationModelsStatus: Bool {
+        switch settings.settings.provider {
+        case .foundationModels, .none:
+            return true
+        default:
+            return false
+        }
+    }
 
     var body: some View {
         Form {
@@ -24,6 +34,14 @@ struct AITab: View {
                     Text("None (free-text only)").tag(AppSettings.Provider.none)
                 }
                 .pickerStyle(.radioGroup)
+                if showsFoundationModelsStatus, let availability = foundationModelsAvailability {
+                    Text(Self.foundationModelsStatusMessage(availability))
+                        .font(.caption)
+                        .foregroundStyle(
+                            availability == .available ? Palette.bodyDim : Palette.body
+                        )
+                        .padding(.top, 4)
+                }
             }
             if settings.settings.provider == .claude {
                 Section("Claude API key") {
@@ -88,18 +106,40 @@ struct AITab: View {
         .sheet(isPresented: $privacyPanelOpen) {
             PrivacyPanel()
         }
-        .onAppear {
-            // Only read the key for the currently-selected provider to avoid
-            // unnecessary Keychain access prompts when the user is on Foundation
-            // Models or otherwise hasn't configured a remote provider.
-            switch settings.settings.provider {
-            case .claude:
-                claudeKey = (try? keychain.get(ProviderResolver.claudeKeyName)) ?? ""
-            case .openai:
-                openAIKey = (try? keychain.get(ProviderResolver.openAIKeyName)) ?? ""
-            case .foundationModels, .ollama, .lmStudio, .none:
-                break
-            }
+        .onAppear { refreshProviderFields() }
+        .onChange(of: settings.settings.provider) { _, _ in refreshProviderFields() }
+    }
+
+    private func refreshProviderFields() {
+        if showsFoundationModelsStatus {
+            foundationModelsAvailability = FoundationModelsStatus.current()
+        } else {
+            foundationModelsAvailability = nil
+        }
+        switch settings.settings.provider {
+        case .claude:
+            claudeKey = (try? keychain.get(ProviderResolver.claudeKeyName)) ?? ""
+        case .openai:
+            openAIKey = (try? keychain.get(ProviderResolver.openAIKeyName)) ?? ""
+        case .foundationModels, .ollama, .lmStudio, .none:
+            break
+        }
+    }
+
+    private static func foundationModelsStatusMessage(_ availability: FoundationModelsAvailability) -> String {
+        switch availability {
+        case .available:
+            return "Apple Intelligence is ready on this Mac."
+        case .appleIntelligenceNotEnabled:
+            return "Turn on Apple Intelligence in System Settings to use on-device suggestions."
+        case .deviceNotEligible:
+            return "This Mac doesn't support Apple Intelligence."
+        case .modelNotReady:
+            return "On-device model is still downloading or preparing…"
+        case .unavailable(let reason):
+            return "On-device model unavailable: \(reason)"
+        case .notSupportedOnPlatform:
+            return "On-device model requires macOS 26 with Apple Intelligence."
         }
     }
 

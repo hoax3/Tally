@@ -15,14 +15,11 @@ public enum PromptBuilder {
         includeWindowTitles: Bool = false,
         includeCalendarTitles: Bool = true
     ) -> LLMRequest {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-
-        let hourRange = "\(formatter.string(from: window.hourStart)) – \(formatter.string(from: window.hourEnd))"
+        let hourRange = formatHourRange(start: window.hourStart, end: window.hourEnd)
 
         let topApps = window.appBreakdown
             .prefix(5)
-            .map { "\($0.app) (\($0.count) min)" }
+            .map { "\($0.app), \($0.count) min" }
             .joined(separator: ", ")
 
         let titles: String = includeWindowTitles
@@ -31,7 +28,7 @@ public enum PromptBuilder {
                 .reduce(into: [String: Int]()) { acc, title in acc[title, default: 0] += 1 }
                 .sorted { $0.value > $1.value }
                 .prefix(5)
-                .map { "\"\($0.key)\" (\($0.value)x)" }
+                .map { "\"\($0.key)\", \($0.value)x" }
                 .joined(separator: ", ")
             : ""
 
@@ -71,5 +68,16 @@ public enum PromptBuilder {
             maxOutputTokens: 256,
             temperature: 0.5
         )
+    }
+
+    /// Human-readable hour range matching the notch UI (avoids ISO8601 + parenthetical patterns that break Foundation Models).
+    static func formatHourRange(start: Date, end: Date) -> String {
+        let timeFormatter = DateFormatter()
+        timeFormatter.timeZone = TimeZone.current
+        timeFormatter.dateFormat = "h:mm"
+        let suffixFormatter = DateFormatter()
+        suffixFormatter.timeZone = TimeZone.current
+        suffixFormatter.dateFormat = "a"
+        return "\(timeFormatter.string(from: start)) – \(timeFormatter.string(from: end)) \(suffixFormatter.string(from: end))"
     }
 }

@@ -35,6 +35,7 @@ public enum LLMError: Error, Equatable {
     case missingCredentials
     case requestTimeout
     case providerUnavailable
+    case generationFailed(providerID: String, message: String)
     case http(status: Int, body: String)
     case decoding(String)
 }
