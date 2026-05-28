@@ -6,6 +6,21 @@ import TallyKit
 final class NotchPresenter {
     private let hardware = HardwareNotch()
     private var panel: NSPanel?
+    /// Sibling clearer for the current panel's `onResignKey` handler. Stored
+    /// alongside `panel` because `NotchPanel<Content>` is generic and can't be
+    /// held as a non-parametric reference here. Set whenever `panel` is set.
+    private var clearPanelResignKey: (() -> Void)?
+
+    /// Tears down any panel currently on-screen before a new one takes its
+    /// place. Clears `onResignKey` first so the act of ordering the old panel
+    /// out doesn't fire its click-outside handler — which would otherwise
+    /// re-invoke things like onDraft/onLater on the replaced panel.
+    private func replaceExistingPanel() {
+        clearPanelResignKey?()
+        clearPanelResignKey = nil
+        panel?.orderOut(nil)
+        panel = nil
+    }
 
     func show(
         hourLabel: String,
@@ -19,6 +34,7 @@ final class NotchPresenter {
         onClose: @escaping () -> Void = {}
     ) {
         guard let screen = NSScreen.main else { return }
+        replaceExistingPanel()
 
         let closeGuard = OnceBox(onClose)
 
@@ -66,6 +82,7 @@ final class NotchPresenter {
                 }
             }
             panel = p
+            clearPanelResignKey = { [weak p] in p?.onResignKey = nil }
             p.makeKeyAndOrderFront(nil)
         } else {
             // No notch — HUDPill fallback. The pill doesn't render a loading
@@ -95,6 +112,7 @@ final class NotchPresenter {
                 }
             }
             panel = p
+            clearPanelResignKey = { [weak p] in p?.onResignKey = nil }
             p.makeKeyAndOrderFront(nil)
         }
     }
@@ -109,6 +127,7 @@ final class NotchPresenter {
         onClose: @escaping () -> Void = {}
     ) {
         guard let screen = NSScreen.main, let notch = hardware.notchFrame(on: screen) else { return }
+        replaceExistingPanel()
 
         let closeGuard = OnceBox(onClose)
         let wrappedDismiss: () -> Void = { [weak self] in
@@ -138,10 +157,16 @@ final class NotchPresenter {
         let p = NotchPanel(content: card, anchorRect: notch, width: panelWidth)
         p.onResignKey = wrappedDismiss
         panel = p
+        clearPanelResignKey = { [weak p] in p?.onResignKey = nil }
         p.makeKeyAndOrderFront(nil)
     }
 
     func dismiss() {
+        // Clear the handler first so orderOut's resign-key notification doesn't
+        // double-fire the panel's click-outside callback (which would re-invoke
+        // onDraft / onLater / etc. on a panel we've already chosen to close).
+        clearPanelResignKey?()
+        clearPanelResignKey = nil
         panel?.orderOut(nil)
         panel = nil
     }
@@ -166,6 +191,7 @@ final class NotchPresenter {
             onClose()
             return
         }
+        replaceExistingPanel()
 
         let closeGuard = OnceBox(onClose)
 
@@ -207,6 +233,7 @@ final class NotchPresenter {
         let p = NotchPanel(content: card, anchorRect: notch, width: panelWidth)
         p.onResignKey = wrappedLater  // click-outside == later
         panel = p
+        clearPanelResignKey = { [weak p] in p?.onResignKey = nil }
         p.makeKeyAndOrderFront(nil)
     }
 }

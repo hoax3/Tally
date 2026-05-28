@@ -240,7 +240,6 @@ Five tabs in a single window — small surface, no nested navigation.
 ### General
 - Launch at login (toggle).
 - Show menubar icon (toggle) + icon style (B / clock / dot).
-- Use dynamic notch (toggle; falls back to HUD pill when disabled or unavailable).
 - Sound on check-in (system tick / soft chime / off).
 - Theme (auto / dark / light).
 

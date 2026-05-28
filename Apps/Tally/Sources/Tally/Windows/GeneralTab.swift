@@ -18,7 +18,6 @@ struct GeneralTab: View {
                         Text("Dot").tag(AppSettings.MenubarIconStyle.dot)
                     }
                 }
-                Toggle("Use dynamic notch (notched Macs only)", isOn: $settings.settings.useDynamicNotch)
             }
             Section("Audio") {
                 Picker("Sound on check-in", selection: $settings.settings.sound) {

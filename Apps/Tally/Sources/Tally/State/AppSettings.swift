@@ -58,7 +58,6 @@ public struct AppSettings: Equatable, Codable, Sendable {
     public var includeWindowTitles: Bool
     public var theme: Theme
     public var sound: SoundOption
-    public var useDynamicNotch: Bool
     public var launchAtLogin: Bool
     public var showMenubarIcon: Bool
     public var menubarIconStyle: MenubarIconStyle
@@ -98,7 +97,6 @@ public struct AppSettings: Equatable, Codable, Sendable {
         includeWindowTitles = false
         theme = .auto
         sound = .tick
-        useDynamicNotch = true
         launchAtLogin = false
         showMenubarIcon = true
         menubarIconStyle = .clock
@@ -140,7 +138,6 @@ public struct AppSettings: Equatable, Codable, Sendable {
         self.includeWindowTitles = try c.decodeIfPresent(Bool.self, forKey: .includeWindowTitles) ?? d.includeWindowTitles
         self.theme = try c.decodeIfPresent(Theme.self, forKey: .theme) ?? d.theme
         self.sound = try c.decodeIfPresent(SoundOption.self, forKey: .sound) ?? d.sound
-        self.useDynamicNotch = try c.decodeIfPresent(Bool.self, forKey: .useDynamicNotch) ?? d.useDynamicNotch
         self.launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? d.launchAtLogin
         self.showMenubarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenubarIcon) ?? d.showMenubarIcon
         self.menubarIconStyle = try c.decodeIfPresent(MenubarIconStyle.self, forKey: .menubarIconStyle) ?? d.menubarIconStyle
