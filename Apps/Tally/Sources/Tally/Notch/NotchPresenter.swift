@@ -118,11 +118,7 @@ final class NotchPresenter {
     }
 
     func showMorningBrief(
-        dayLabel: String,
-        totalHours: Double,
-        confirmedCount: Int,
-        skippedCount: Int,
-        topEntries: [TimeEntry],
+        model: MorningBriefModel,
         onOpenHistory: @escaping () -> Void,
         onClose: @escaping () -> Void = {}
     ) {
@@ -143,11 +139,7 @@ final class NotchPresenter {
         let shoulderInset: CGFloat = 110
         let panelWidth = notch.width + shoulderInset * 2
         let card = MorningBriefCard(
-            dayLabel: dayLabel,
-            totalHours: totalHours,
-            confirmedCount: confirmedCount,
-            skippedCount: skippedCount,
-            topEntries: topEntries,
+            model: model,
             onOpenHistory: wrappedOpenHistory,
             onDismiss: wrappedDismiss,
             notchWidth: notch.width,

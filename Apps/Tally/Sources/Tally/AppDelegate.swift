@@ -174,7 +174,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let brief = MorningBriefRunner(
             settingsStore: settingsStore,
             repository: repository,
-            presenter: notchPresenter
+            presenter: notchPresenter,
+            calendarObserver: calendar,
+            suggestionEngine: engine
         )
         brief.onOpenHistory = { [weak self] in self?.openMain() }
         self.morningBrief = brief

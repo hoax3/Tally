@@ -1,16 +1,20 @@
 import Foundation
 import TallyKit
 import TallyStore
+import ContextObservers
+import SuggestionEngine
 
 /// Background runner that fires once per workday at the user's configured
-/// `morningBriefAt` time, presenting a one-shot summary of the previous
-/// workday's tracked hours. Survives across launches via a UserDefaults
-/// "last fired on" marker.
+/// `morningBriefAt` time, presenting a composable summary (agenda /
+/// yesterday / focus) of the previous workday and today's plan. Survives
+/// across launches via a UserDefaults "last fired on" marker.
 @MainActor
 final class MorningBriefRunner {
     private let settingsStore: SettingsStore
     private let repository: TimeEntryRepository
     private let presenter: NotchPresenter
+    private let calendarObserver: CalendarObserver?
+    private let suggestionEngine: SuggestionEngine?
 
     private var task: Task<Void, Never>?
 
@@ -22,11 +26,15 @@ final class MorningBriefRunner {
     init(
         settingsStore: SettingsStore,
         repository: TimeEntryRepository,
-        presenter: NotchPresenter
+        presenter: NotchPresenter,
+        calendarObserver: CalendarObserver? = nil,
+        suggestionEngine: SuggestionEngine? = nil
     ) {
         self.settingsStore = settingsStore
         self.repository = repository
         self.presenter = presenter
+        self.calendarObserver = calendarObserver
+        self.suggestionEngine = suggestionEngine
     }
 
     func start() {
@@ -46,6 +54,8 @@ final class MorningBriefRunner {
     func triggerManually() async {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
+        isManualTrigger = true
+        defer { isManualTrigger = false }
         await present(referenceDay: today, settings: settingsStore.settings)
     }
 
@@ -148,28 +158,28 @@ final class MorningBriefRunner {
     }
 
     private func present(referenceDay today: Date, settings: AppSettings) async {
-        let calendar = Calendar.current
-        let lookback = Self.lastWorkdayBefore(today, weekdays: settings.workdayWeekdays, calendar: calendar)
-        let nextDay = calendar.date(byAdding: .day, value: 1, to: lookback) ?? lookback
-        let entries = (try? await repository.fetch(in: lookback..<nextDay)) ?? []
-        let confirmed = entries.filter { $0.status == .confirmed }
-        let skipped = entries.filter { $0.status == .skipped }.count
-
-        let totalHours = confirmed.reduce(0.0) { acc, e in
-            acc + e.hourEnd.timeIntervalSince(e.hourStart) / 3600.0
-        }
-        let labelFormatter = DateFormatter()
-        labelFormatter.dateFormat = "EEEE, MMM d"
-
+        let composer = MorningBriefComposer(
+            repository: repository,
+            calendarObserver: calendarObserver,
+            suggestionEngine: suggestionEngine
+        )
+        let model = await composer.compose(
+            referenceDay: today,
+            blocks: settings.morningBriefBlocks,
+            workdayWeekdays: settings.workdayWeekdays
+        )
+        // Empty brief (no enabled block had any data) — silently skip so we
+        // don't show a card with just the header. Manual triggers via the
+        // menubar still get the empty-state card; only the scheduled path
+        // suppresses it.
+        guard !model.isEmpty || isManualTrigger else { return }
         presenter.showMorningBrief(
-            dayLabel: labelFormatter.string(from: lookback),
-            totalHours: totalHours,
-            confirmedCount: confirmed.count,
-            skippedCount: skipped,
-            topEntries: Array(confirmed.prefix(4)),
+            model: model,
             onOpenHistory: { [weak self] in self?.onOpenHistory?() }
         )
     }
+
+    private var isManualTrigger: Bool = false
 
     /// Walks back from `from` (exclusive) until a workday weekday is found.
     /// Capped at 7 days to guarantee termination.

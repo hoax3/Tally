@@ -2,13 +2,11 @@ import SwiftUI
 import TallyKit
 
 /// One-shot morning summary panel. Shown by MorningBriefRunner once per
-/// workday after the configured brief time.
+/// workday after the configured brief time. Composable: any of agenda /
+/// yesterday / focus blocks can be present or absent; the card lays out
+/// only the ones with content.
 struct MorningBriefCard: View {
-    let dayLabel: String
-    let totalHours: Double
-    let confirmedCount: Int
-    let skippedCount: Int
-    let topEntries: [TimeEntry]
+    let model: MorningBriefModel
     var onOpenHistory: () -> Void
     var onDismiss: () -> Void
 
@@ -19,57 +17,25 @@ struct MorningBriefCard: View {
     @State private var expanded: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("TALLY · MORNING BRIEF")
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(Palette.bodyFaint)
-                Spacer()
-                Text(dayLabel.uppercased())
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(Palette.bodyFaint)
+        VStack(alignment: .leading, spacing: 10) {
+            header
+
+            if model.isEmpty {
+                emptyState
+            } else {
+                if let agenda = model.agenda {
+                    agendaSection(agenda)
+                }
+                if let yesterday = model.yesterday {
+                    yesterdaySection(yesterday)
+                }
+                if let focus = model.focus {
+                    focusSection(focus)
+                }
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(formatHours(totalHours))
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(Palette.body)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("logged yesterday")
-                        .font(.system(size: 11))
-                        .foregroundStyle(Palette.bodyDim)
-                    Text(subtitle)
-                        .font(.system(size: 10))
-                        .foregroundStyle(Palette.bodyFaint)
-                }
-                Spacer()
-            }
-
-            if !topEntries.isEmpty {
-                VStack(spacing: 3) {
-                    ForEach(topEntries) { entry in
-                        entryRow(entry: entry)
-                    }
-                }
-            } else if confirmedCount == 0 {
-                Text("No confirmed entries — yesterday is uncovered.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.bodyDim)
-            }
-
-            HStack(spacing: 6) {
-                Button { onOpenHistory() } label: {
-                    Label("Open History", systemImage: "list.bullet.rectangle")
-                        .font(.system(size: 11))
-                }
-                .buttonStyle(.borderless)
-                .tint(Palette.accent)
-                Spacer()
-                Text("esc dismiss")
-                    .font(.system(size: 9, design: .monospaced))
-                    .foregroundStyle(Palette.bodyFaint)
-            }
-            .padding(.top, 2)
+            footer
+                .padding(.top, 2)
         }
         .padding(.horizontal, 22)
         .padding(.top, notchHeight + 14)
@@ -110,33 +76,135 @@ struct MorningBriefCard: View {
         }
     }
 
-    private var subtitle: String {
-        if confirmedCount == 0 && skippedCount == 0 {
-            return "Nothing recorded"
+    // MARK: Header / footer / empty
+
+    private var header: some View {
+        HStack {
+            Text("TALLY · MORNING BRIEF")
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(Palette.bodyFaint)
+            Spacer()
+            Text(model.dayLabel.uppercased())
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(Palette.bodyFaint)
         }
-        var parts: [String] = []
-        if confirmedCount > 0 {
-            parts.append("\(confirmedCount) confirmed")
+    }
+
+    private var footer: some View {
+        HStack(spacing: 6) {
+            Button { onOpenHistory() } label: {
+                Label("Open History", systemImage: "list.bullet.rectangle")
+                    .font(.system(size: 11))
+            }
+            .buttonStyle(.borderless)
+            .tint(Palette.accent)
+            Spacer()
+            Text("esc dismiss")
+                .font(.system(size: 9, design: .monospaced))
+                .foregroundStyle(Palette.bodyFaint)
         }
-        if skippedCount > 0 {
-            parts.append("\(skippedCount) skipped")
+    }
+
+    private var emptyState: some View {
+        Text("Nothing to brief — quiet morning ahead.")
+            .font(.system(size: 11))
+            .foregroundStyle(Palette.bodyDim)
+    }
+
+    // MARK: Block sections
+
+    @ViewBuilder
+    private func agendaSection(_ block: MorningBriefModel.AgendaBlock) -> some View {
+        sectionLabel("TODAY'S AGENDA")
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(block.items) { item in
+                HStack(spacing: 8) {
+                    Text(timeLabel(for: item.start))
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(Palette.bodyFaint)
+                        .frame(width: 48, alignment: .leading)
+                    Text(item.title)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.body)
+                        .lineLimit(1)
+                    Spacer()
+                }
+            }
         }
-        return parts.joined(separator: " · ")
     }
 
     @ViewBuilder
-    private func entryRow(entry: TimeEntry) -> some View {
-        HStack(spacing: 8) {
-            Text(timeLabel(for: entry))
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(Palette.bodyFaint)
-                .frame(width: 48, alignment: .leading)
-            Text(entry.description.isEmpty ? "(no description)" : entry.description)
-                .font(.system(size: 11))
+    private func yesterdaySection(_ block: MorningBriefModel.YesterdayBlock) -> some View {
+        sectionLabel("YESTERDAY")
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(formatHours(block.totalHours))
+                .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(Palette.body)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("logged")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.bodyDim)
+                Text(yesterdaySubtitle(block))
+                    .font(.system(size: 10))
+                    .foregroundStyle(Palette.bodyFaint)
+            }
             Spacer()
         }
+        if !block.topEntries.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(block.topEntries) { entry in
+                    HStack(spacing: 8) {
+                        Text(timeLabel(for: entry.hourStart))
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(Palette.bodyFaint)
+                            .frame(width: 48, alignment: .leading)
+                        Text(entry.description.isEmpty ? "(no description)" : entry.description)
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.body)
+                            .lineLimit(1)
+                        Spacer()
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func focusSection(_ block: MorningBriefModel.FocusBlock) -> some View {
+        sectionLabel("SUGGESTED FOCUS")
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(Array(block.bullets.enumerated()), id: \.offset) { _, bullet in
+                HStack(alignment: .top, spacing: 8) {
+                    Text("·")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Palette.bodyFaint)
+                        .frame(width: 12, alignment: .leading)
+                    Text(bullet)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.body)
+                        .lineLimit(2)
+                    Spacer()
+                }
+            }
+        }
+    }
+
+    // MARK: Helpers
+
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 9, design: .monospaced))
+            .foregroundStyle(Palette.bodyFaint)
+    }
+
+    private func yesterdaySubtitle(_ block: MorningBriefModel.YesterdayBlock) -> String {
+        if block.confirmedCount == 0 && block.skippedCount == 0 {
+            return "Nothing recorded"
+        }
+        var parts: [String] = []
+        if block.confirmedCount > 0 { parts.append("\(block.confirmedCount) confirmed") }
+        if block.skippedCount > 0 { parts.append("\(block.skippedCount) skipped") }
+        return parts.joined(separator: " · ")
     }
 
     private var shortcutOverlay: some View {
@@ -156,9 +224,9 @@ struct MorningBriefCard: View {
         return String(format: "%.1fh", hours)
     }
 
-    private func timeLabel(for entry: TimeEntry) -> String {
+    private func timeLabel(for date: Date) -> String {
         let f = DateFormatter()
-        f.dateFormat = "h a"
-        return f.string(from: entry.hourStart)
+        f.dateFormat = "h:mm a"
+        return f.string(from: date)
     }
 }
