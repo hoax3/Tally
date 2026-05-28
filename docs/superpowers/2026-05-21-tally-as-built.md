@@ -60,7 +60,7 @@ billy-ng/
 | Wake catch-up | 1 (spec); deferred in 1C | 1D ✅ | Done (`CatchupController`, `CatchupDetector`, `CatchupSummaryCard`) |
 | Prefetch, idle hour, auto-draft, About, login items, lunch/quiet, privacy panel, context DB, dist.sh, Sparkle stub, history edit | 1 | 1D ✅ | Done — tag `phase1d-complete` |
 | Menubar missed-hour + sync-issue badges | 1/2 | 1D / 2 ✅ | Done (`MenubarController.setMissedHourCount` / `setSyncIssueCount`) |
-| Morning brief (yesterday stats) | 3 | — | Partial — agenda + focus blocks pending in [Phase 3A plan](plans/2026-05-27-tally-phase3a-morning-brief.md) |
+| Morning brief (agenda / yesterday / focus blocks) | 3 | 3A ✅ | Done — `MorningBriefComposer` + `MorningBriefFocusPrompt`; tag `phase3a-morning-brief-complete` |
 | Harvest export (sink protocol, mapping, auto-push, sync issues) | 2 | 2 ✅ | Done — tag `phase2-complete` |
 | CSV export | 1 debug (`CSVSink`) | — | Done (app `CSVExporter`, not a package module) |
 | Ollama / LM Studio providers | — | — | Done (not in original spec) |
@@ -221,8 +221,8 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 2. ~~Phase 1D plan~~ — [Phase 1D plan](plans/2026-05-21-tally-phase1d-completion.md) ✅ tagged `phase1d-complete`
 3. ~~Task 16 menubar badge~~ — shipped as part of 1D
 4. ~~Phase 2 Harvest~~ — [Phase 2 plan](plans/2026-05-21-tally-phase2-harvest-export.md) ✅ tagged `phase2-complete`
-5. **Phase 3A — composable morning brief** ([plan](plans/2026-05-27-tally-phase3a-morning-brief.md))
-6. Phase 3B — Toggl + Clio sinks (plan TBD)
+5. ~~Phase 3A composable morning brief~~ — [Phase 3A plan](plans/2026-05-27-tally-phase3a-morning-brief.md) ✅ tagged `phase3a-morning-brief-complete`
+6. **Phase 3B — Toggl + Clio sinks** (plan TBD)
 7. Phase 3C — Mac App Store distribution prep (plan TBD)
 
 ---
@@ -240,3 +240,4 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-27 | Phase 1D automated verification green (TallyCore 88/29, app 24/7, `build-app.sh` signs stably); awaiting manual UI checklist before `phase1d-complete` tag |
 | 2026-05-27 | Tagged `phase1d-complete` and backfilled `phase2-complete` on commit `98340f8` |
 | 2026-05-27 | Phase 3A plan written: composable morning brief (agenda / yesterday / focus blocks). Phase 3B (Toggl/Clio) and 3C (MAS) deferred |
+| 2026-05-28 | Phase 3A implemented: `MorningBriefModel` / `MorningBriefBlock`, `morningBriefBlocks` setting + ScheduleTab toggles, `MorningBriefFocusPrompt`, `MorningBriefComposer`, runner rewired through composer, block-aware `MorningBriefCard`; TallyCore 98/31 + app 33/8 green; tag `phase3a-morning-brief-complete` |

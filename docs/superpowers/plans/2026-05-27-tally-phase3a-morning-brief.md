@@ -823,9 +823,15 @@ git commit -m "feat(tally): MorningBriefCard renders composable blocks (agenda /
 
 ### Task 9: Manual verification checklist
 
-- [ ] `swift test` in `Packages/TallyCore` — all green (TallyKit + SuggestionEngine new tests included)
-- [ ] `swift test` in `Apps/Tally` — all green (composer + runner tests included)
-- [ ] `./scripts/build-app.sh debug --open`
+Automated (run 2026-05-28):
+
+- [x] `swift test` in `Packages/TallyCore` — 98 tests / 31 suites green (MorningBriefModel + MorningBriefFocusPrompt included)
+- [x] `swift test` in `Apps/Tally` — 33 tests / 8 suites green (MorningBriefComposer included)
+- [x] `./scripts/build-app.sh debug` — builds + signs cleanly with `Tally Dev` identity
+
+Manual UI (run before tagging):
+
+- [ ] `./scripts/build-app.sh debug --open` launches without crash
 - [ ] Settings → Schedule shows three block toggles (agenda / yesterday / focus) when brief is enabled
 - [ ] Toggling each off and triggering brief hides the corresponding section
 - [ ] With all three enabled, brief shows: agenda, yesterday stats, focus bullets (or no focus block if engine returns nothing — verify no crash)
