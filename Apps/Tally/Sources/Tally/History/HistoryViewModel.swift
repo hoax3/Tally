@@ -72,6 +72,10 @@ public final class HistoryViewModel {
         }
     }
 
+    public func updateEntry(_ entry: TimeEntry) async throws {
+        try await repository.upsert(entry)
+    }
+
     public var groupedByDay: [DayGroup] {
         let groups = Dictionary(grouping: entries, by: { calendar.startOfDay(for: $0.hourStart) })
         return groups

@@ -36,6 +36,28 @@ public enum Migrations {
             try db.create(index: "idx_context_snapshots_captured_at", on: "context_snapshots", columns: ["captured_at"])
         }
 
+        migrator.registerMigration("v3_harvest_export_state") { db in
+            // Track which time_entries have been pushed to Harvest so the
+            // "Export Today" action can skip duplicates on repeat presses.
+            try db.alter(table: "time_entries") { t in
+                t.add(column: "harvest_entry_id", .integer)
+                t.add(column: "harvest_exported_at", .datetime)
+            }
+        }
+
+        migrator.registerMigration("v4_harvest_project_task") { db in
+            // Persist the Harvest project + task an entry was exported under,
+            // along with their display names captured at export time. Lets the
+            // History view show what the entry was billed against without
+            // re-fetching from Harvest.
+            try db.alter(table: "time_entries") { t in
+                t.add(column: "harvest_project_id", .integer)
+                t.add(column: "harvest_task_id", .integer)
+                t.add(column: "harvest_project_name", .text)
+                t.add(column: "harvest_task_name", .text)
+            }
+        }
+
         try migrator.migrate(db.writer)
     }
 }

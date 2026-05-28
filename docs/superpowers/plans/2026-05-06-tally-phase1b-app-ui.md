@@ -10,6 +10,7 @@
 
 **Reference spec:** `docs/superpowers/specs/2026-05-06-tally-design.md`
 **Phase 1A backend:** committed on `main` as of `2abdc75`, tagged `phase1a-backend-complete`.
+**As-built:** `docs/superpowers/2026-05-21-tally-as-built.md` — Integrations tab, local LLMs, and catch-up are not reflected in this plan.
 
 **Visual design rules (apply to every SwiftUI surface):**
 - Palette: `#222831` (background) / `#31363F` (panels) / `#76ABAE` (accent — primary action, billable totals only) / `#EEEEEE` (body text)

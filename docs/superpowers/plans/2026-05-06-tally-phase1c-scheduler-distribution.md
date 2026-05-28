@@ -6,6 +6,8 @@
 
 **Reference:** Phase 1A backend (`phase1a-backend-complete`), Phase 1B app shell (`phase1b-app-ui-complete`).
 
+**As-built:** [2026-05-21-tally-as-built.md](../2026-05-21-tally-as-built.md) — catch-up and Harvest work landed after this plan was written; Task 6 (dist/Sparkle) is still open.
+
 ---
 
 ## File structure

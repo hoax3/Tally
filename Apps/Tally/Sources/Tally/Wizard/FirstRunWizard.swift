@@ -58,6 +58,19 @@ struct DoneStep: View {
             Text("Your next check-in fires at the top of the hour during your workday.")
                 .foregroundStyle(Palette.bodyDim)
                 .multilineTextAlignment(.center)
+            Divider().padding(.horizontal, 40)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Optional next steps")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Palette.bodyDim)
+                Text("• Connect Harvest for billable export — Settings → Integrations")
+                    .font(.caption)
+                    .foregroundStyle(Palette.bodyDim)
+                Text("• Tweak AI provider or check-in cadence — Settings → AI / Schedule")
+                    .font(.caption)
+                    .foregroundStyle(Palette.bodyDim)
+            }
+            .padding(.top, 4)
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

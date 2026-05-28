@@ -32,6 +32,11 @@ public struct ProviderResolver: Sendable {
                 chain.append(OllamaProvider(model: settings.ollamaModel, endpoint: url))
             }
             chain.append(FoundationModelsProvider())
+        case .lmStudio:
+            if let url = URL(string: settings.lmStudioEndpoint) {
+                chain.append(LMStudioProvider(model: settings.lmStudioModel, endpoint: url))
+            }
+            chain.append(FoundationModelsProvider())
         case .none:
             chain.append(FoundationModelsProvider())
         }

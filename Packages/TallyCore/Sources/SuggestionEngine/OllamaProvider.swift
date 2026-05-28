@@ -5,6 +5,46 @@ import Foundation
 /// `/api/chat`. Unlike Claude/OpenAI, Ollama requires no API key — the
 /// transport is plain HTTP on the loopback interface.
 public struct OllamaProvider: LLMProvider {
+    /// Fetch the list of installed models from the same Ollama server that
+    /// `endpoint` points to. Used by Settings + the first-run wizard to show
+    /// a dropdown instead of asking the user to type the model name.
+    public static func listModels(
+        endpoint: URL,
+        session: URLSession = .shared
+    ) async throws -> [String] {
+        let tagsURL = try Self.deriveTagsURL(from: endpoint)
+        var req = URLRequest(url: tagsURL)
+        req.timeoutInterval = 10
+        let (data, response) = try await session.data(for: req)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            let body = String(data: data, encoding: .utf8) ?? ""
+            throw LLMError.http(
+                status: (response as? HTTPURLResponse)?.statusCode ?? -1,
+                body: body
+            )
+        }
+        struct TagsResponse: Decodable {
+            struct Entry: Decodable { let name: String }
+            let models: [Entry]
+        }
+        let decoded = try JSONDecoder().decode(TagsResponse.self, from: data)
+        return decoded.models.map { $0.name }.sorted()
+    }
+
+    private static func deriveTagsURL(from chatEndpoint: URL) throws -> URL {
+        guard
+            let scheme = chatEndpoint.scheme,
+            let host = chatEndpoint.host
+        else {
+            throw LLMError.providerUnavailable
+        }
+        let port = chatEndpoint.port.map { ":\($0)" } ?? ""
+        guard let url = URL(string: "\(scheme)://\(host)\(port)/api/tags") else {
+            throw LLMError.providerUnavailable
+        }
+        return url
+    }
+
     public nonisolated let providerID = "ollama"
     public let model: String
     private let session: URLSession
@@ -24,6 +64,9 @@ public struct OllamaProvider: LLMProvider {
         var urlReq = URLRequest(url: endpoint)
         urlReq.httpMethod = "POST"
         urlReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Local reasoning models can take >60s; bump from URLSession's default
+        // so we don't false-timeout.
+        urlReq.timeoutInterval = 180
 
         // Reasoning-capable Ollama models (gemma4, deepseek-r1, qwen, etc.)
         // emit a separate `thinking` stream and a final `content`. Their

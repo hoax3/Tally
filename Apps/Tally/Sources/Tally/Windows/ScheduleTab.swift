@@ -24,16 +24,50 @@ struct ScheduleTab: View {
                 TimeOfDayField(label: "Start", value: $settings.settings.workdayStart)
                 TimeOfDayField(label: "End",   value: $settings.settings.workdayEnd)
             }
+            Section("Lunch break") {
+                Toggle("Suppress check-ins during lunch", isOn: lunchEnabled)
+                if lunchEnabled.wrappedValue {
+                    TimeOfDayField(label: "From", value: lunchStartBinding)
+                    TimeOfDayField(label: "To",   value: lunchEndBinding)
+                }
+            }
             Section("Check-ins") {
                 Picker("Cadence", selection: $settings.settings.checkInCadence) {
                     Text("Every hour").tag(AppSettings.CheckInCadence.everyHour)
                     Text("Every 30 minutes").tag(AppSettings.CheckInCadence.every30Min)
-                    Text("Custom").tag(AppSettings.CheckInCadence.custom)
+                    Text("Custom interval").tag(AppSettings.CheckInCadence.custom)
+                }
+                if settings.settings.checkInCadence == .custom {
+                    Stepper(
+                        "Every \(settings.settings.customIntervalMinutes) minutes",
+                        value: $settings.settings.customIntervalMinutes,
+                        in: 15...180,
+                        step: 15
+                    )
                 }
                 Picker("Catch-up after wake", selection: $settings.settings.catchupPolicy) {
                     Text("Ask").tag(AppSettings.CatchupPolicy.ask)
                     Text("Auto-draft").tag(AppSettings.CatchupPolicy.autoDraft)
                     Text("Skip").tag(AppSettings.CatchupPolicy.skip)
+                }
+            }
+            Section("Quiet windows") {
+                ForEach($settings.settings.quietWindows) { $window in
+                    HStack {
+                        TimeOfDayField(label: "From", value: $window.start)
+                        TimeOfDayField(label: "To", value: $window.end)
+                    }
+                }
+                Button("Add quiet window") {
+                    settings.settings.quietWindows.append(
+                        .init(start: .init(hour: 15, minute: 0), end: .init(hour: 16, minute: 0))
+                    )
+                }
+                .disabled(settings.settings.quietWindows.count >= 5)
+                if !settings.settings.quietWindows.isEmpty {
+                    Button("Clear all quiet windows", role: .destructive) {
+                        settings.settings.quietWindows.removeAll()
+                    }
                 }
             }
             Section("Morning brief") {
@@ -46,36 +80,33 @@ struct ScheduleTab: View {
         .scrollContentBackground(.hidden)
         .background(Palette.background)
     }
-}
 
-struct TimeOfDayField: View {
-    let label: String
-    @Binding var value: AppSettings.TimeOfDay
-
-    var body: some View {
-        HStack {
-            Text(label)
-            Spacer()
-            DatePicker("", selection: bridge, displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .frame(width: 100)
-        }
+    private var lunchEnabled: Binding<Bool> {
+        Binding(
+            get: { settings.settings.lunchStart != nil },
+            set: { enabled in
+                if enabled {
+                    settings.settings.lunchStart = settings.settings.lunchStart ?? .init(hour: 12, minute: 0)
+                    settings.settings.lunchEnd = settings.settings.lunchEnd ?? .init(hour: 13, minute: 0)
+                } else {
+                    settings.settings.lunchStart = nil
+                    settings.settings.lunchEnd = nil
+                }
+            }
+        )
     }
 
-    private var bridge: Binding<Date> {
+    private var lunchStartBinding: Binding<AppSettings.TimeOfDay> {
         Binding(
-            get: {
-                Calendar.current.date(
-                    bySettingHour: value.hour,
-                    minute: value.minute,
-                    second: 0,
-                    of: Date()
-                ) ?? Date()
-            },
-            set: { newDate in
-                let c = Calendar.current.dateComponents([.hour, .minute], from: newDate)
-                value = AppSettings.TimeOfDay(hour: c.hour ?? 0, minute: c.minute ?? 0)
-            }
+            get: { settings.settings.lunchStart ?? .init(hour: 12, minute: 0) },
+            set: { settings.settings.lunchStart = $0 }
+        )
+    }
+
+    private var lunchEndBinding: Binding<AppSettings.TimeOfDay> {
+        Binding(
+            get: { settings.settings.lunchEnd ?? .init(hour: 13, minute: 0) },
+            set: { settings.settings.lunchEnd = $0 }
         )
     }
 }

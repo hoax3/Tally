@@ -4,11 +4,15 @@ import TallyKit
 public final class Scheduler: @unchecked Sendable {
     public typealias FireHandler = @Sendable (Date) async -> Void
 
+    /// Seconds before `onFire` to invoke `onPrefetch` with the upcoming check-in instant.
+    public static let prefetchLeadTime: TimeInterval = 120
+
     private let window: WorkdayWindow
     private let cadence: CheckInCadence
     private let clock: any Clock
     private let calendar: Calendar
     private let onFire: FireHandler
+    private let onPrefetch: FireHandler?
 
     private let lock = NSLock()
     private var task: Task<Void, Never>?
@@ -18,12 +22,14 @@ public final class Scheduler: @unchecked Sendable {
         cadence: CheckInCadence,
         clock: any Clock = SystemClock(),
         calendar: Calendar = .current,
+        onPrefetch: FireHandler? = nil,
         onFire: @escaping FireHandler
     ) {
         self.window = window
         self.cadence = cadence
         self.clock = clock
         self.calendar = calendar
+        self.onPrefetch = onPrefetch
         self.onFire = onFire
     }
 
@@ -58,16 +64,26 @@ public final class Scheduler: @unchecked Sendable {
         while !Task.isCancelled {
             let now = clock.now()
             guard let nextFire = window.nextFireTime(after: now, cadence: cadence, calendar: calendar) else {
-                // No upcoming fire within search bound — wait an hour and re-check.
                 try? await Task.sleep(for: .seconds(3600))
                 continue
             }
-            let delay = nextFire.timeIntervalSince(now)
-            if delay > 0 {
-                try? await Task.sleep(for: .seconds(delay))
+
+            if let onPrefetch {
+                let prefetchAt = nextFire.addingTimeInterval(-Self.prefetchLeadTime)
+                if prefetchAt > now {
+                    let prefetchDelay = prefetchAt.timeIntervalSince(now)
+                    try? await Task.sleep(for: .seconds(prefetchDelay))
+                    if Task.isCancelled { return }
+                    await onPrefetch(nextFire)
+                }
+            }
+
+            let fireDelay = nextFire.timeIntervalSince(clock.now())
+            if fireDelay > 0 {
+                try? await Task.sleep(for: .seconds(fireDelay))
             }
             if Task.isCancelled { return }
-            await onFire(clock.now())
+            await onFire(nextFire)
         }
     }
 }

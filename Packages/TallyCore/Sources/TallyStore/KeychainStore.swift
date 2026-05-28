@@ -38,7 +38,6 @@ public struct KeychainStore: Sendable {
     }
 
     public func get(_ key: String) throws -> String? {
-        print("[Tally] KeychainStore.get(\(key)) — issuing SecItemCopyMatching")
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -48,7 +47,6 @@ public struct KeychainStore: Sendable {
         ]
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        print("[Tally] KeychainStore.get(\(key)) — status = \(status)")
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess else { throw KeychainError.unexpectedStatus(status) }
         guard let data = result as? Data, let str = String(data: data, encoding: .utf8) else {

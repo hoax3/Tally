@@ -1,4 +1,5 @@
 import Testing
+// Live FM vs Claude comparison: set TALLY_LIVE_EVAL=1 and API keys in Keychain before enabling.
 import Foundation
 import TallyKit
 import TallyTesting

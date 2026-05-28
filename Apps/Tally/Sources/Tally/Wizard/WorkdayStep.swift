@@ -22,6 +22,21 @@ struct WorkdayStep: View {
                 Text("Every 30 minutes").tag(AppSettings.CheckInCadence.every30Min)
             }
             .pickerStyle(.segmented)
+
+            Divider().padding(.vertical, 4)
+
+            Toggle("Morning brief", isOn: $settings.settings.morningBriefEnabled)
+                .toggleStyle(.switch)
+                .tint(Palette.accent)
+            Text("A short summary of yesterday's hours waiting for you at the start of the workday.")
+                .font(.caption)
+                .foregroundStyle(Palette.bodyDim)
+            if settings.settings.morningBriefEnabled {
+                HStack {
+                    TimeOfDayField(label: "Brief time", value: $settings.settings.morningBriefAt)
+                    Spacer()
+                }
+            }
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

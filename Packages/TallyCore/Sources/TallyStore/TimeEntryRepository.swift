@@ -17,12 +17,18 @@ public struct TimeEntryRepository: Sendable {
                     (id, hour_start, hour_end, description, status,
                      source_kind, source_provider_id, source_model_id,
                      billable, project_sink_id, project_external_id, project_display_name,
-                     created_at, updated_at)
+                     created_at, updated_at,
+                     harvest_entry_id, harvest_exported_at,
+                     harvest_project_id, harvest_task_id,
+                     harvest_project_name, harvest_task_name)
                 VALUES
                     (:id, :hour_start, :hour_end, :description, :status,
                      :source_kind, :source_provider_id, :source_model_id,
                      :billable, :project_sink_id, :project_external_id, :project_display_name,
-                     :created_at, :updated_at)
+                     :created_at, :updated_at,
+                     :harvest_entry_id, :harvest_exported_at,
+                     :harvest_project_id, :harvest_task_id,
+                     :harvest_project_name, :harvest_task_name)
                 ON CONFLICT(id) DO UPDATE SET
                     hour_start = excluded.hour_start,
                     hour_end = excluded.hour_end,
@@ -35,9 +41,49 @@ public struct TimeEntryRepository: Sendable {
                     project_sink_id = excluded.project_sink_id,
                     project_external_id = excluded.project_external_id,
                     project_display_name = excluded.project_display_name,
-                    updated_at = excluded.updated_at
+                    updated_at = excluded.updated_at,
+                    harvest_entry_id = excluded.harvest_entry_id,
+                    harvest_exported_at = excluded.harvest_exported_at,
+                    harvest_project_id = excluded.harvest_project_id,
+                    harvest_task_id = excluded.harvest_task_id,
+                    harvest_project_name = excluded.harvest_project_name,
+                    harvest_task_name = excluded.harvest_task_name
                 """,
                 arguments: Self.arguments(for: entry)
+            )
+        }
+    }
+
+    /// Mark an entry as successfully pushed to Harvest, recording the
+    /// project + task it was billed against. Idempotent.
+    public func markExported(
+        id: UUID,
+        harvestEntryID: Int64,
+        projectID: Int64,
+        taskID: Int64,
+        projectName: String,
+        taskName: String,
+        at exportedAt: Date
+    ) async throws {
+        try await database.write { db in
+            try db.execute(
+                sql: """
+                UPDATE time_entries
+                SET harvest_entry_id = ?,
+                    harvest_exported_at = ?,
+                    harvest_project_id = ?,
+                    harvest_task_id = ?,
+                    harvest_project_name = ?,
+                    harvest_task_name = ?,
+                    updated_at = ?
+                WHERE id = ?
+                """,
+                arguments: [
+                    harvestEntryID, exportedAt,
+                    projectID, taskID,
+                    projectName, taskName,
+                    exportedAt, id.uuidString,
+                ]
             )
         }
     }
@@ -105,6 +151,12 @@ public struct TimeEntryRepository: Sendable {
             "project_display_name": entry.projectRef?.displayName,
             "created_at": entry.createdAt,
             "updated_at": entry.updatedAt,
+            "harvest_entry_id": entry.harvestEntryID,
+            "harvest_exported_at": entry.harvestExportedAt,
+            "harvest_project_id": entry.harvestProjectID,
+            "harvest_task_id": entry.harvestTaskID,
+            "harvest_project_name": entry.harvestProjectName,
+            "harvest_task_name": entry.harvestTaskName,
         ]
     }
 
@@ -143,7 +195,13 @@ public struct TimeEntryRepository: Sendable {
             billable: row["billable"],
             projectRef: projectRef,
             createdAt: row["created_at"],
-            updatedAt: row["updated_at"]
+            updatedAt: row["updated_at"],
+            harvestEntryID: row["harvest_entry_id"],
+            harvestExportedAt: row["harvest_exported_at"],
+            harvestProjectID: row["harvest_project_id"],
+            harvestTaskID: row["harvest_task_id"],
+            harvestProjectName: row["harvest_project_name"],
+            harvestTaskName: row["harvest_task_name"]
         )
     }
 }

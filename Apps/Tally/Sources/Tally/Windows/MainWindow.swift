@@ -4,8 +4,10 @@ import TallyStore
 
 @MainActor
 final class MainWindow: NSWindowController {
-    convenience init(repository: TimeEntryRepository?) {
-        let hosting = NSHostingController(rootView: MainSplitView(repository: repository))
+    convenience init(repository: TimeEntryRepository?, historyRefresh: HistoryRefreshTrigger) {
+        let hosting = NSHostingController(
+            rootView: MainSplitView(repository: repository, historyRefresh: historyRefresh)
+        )
         let window = NSWindow(contentViewController: hosting)
         window.title = "Tally"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]

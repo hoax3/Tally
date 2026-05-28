@@ -10,6 +10,8 @@
 
 **Reference spec:** `docs/superpowers/specs/2026-05-06-tally-design.md`
 
+**As-built:** `docs/superpowers/2026-05-21-tally-as-built.md` — ground truth for what shipped vs this checklist.
+
 ---
 
 ## File Structure

@@ -6,6 +6,22 @@ import TallyKit
 /// Personal Access Token + Account ID (no OAuth dance for MVP).
 ///
 /// API docs: https://help.getharvest.com/api-v2/
+/// Project assignment returned by Harvest's
+/// `/v2/users/me/project_assignments` endpoint. Each project comes bundled
+/// with the tasks the authenticated user is allowed to log against, which
+/// is exactly the shape the pre-export review window needs.
+struct HarvestProject: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let name: String
+    let clientName: String?
+    let tasks: [HarvestTask]
+}
+
+struct HarvestTask: Identifiable, Hashable, Sendable {
+    let id: Int64
+    let name: String
+}
+
 struct HarvestClient {
     /// Keychain account key for the Personal Access Token.
     static let patKeychainKey = "harvest-pat"
@@ -51,14 +67,14 @@ struct HarvestClient {
     private let accountID: String
     private let userAgent: String
     private let session: URLSession
-    private let endpoint: URL
+    private let baseURL: URL
 
     init(
         token: String,
         accountID: String,
         contactEmail: String,
         session: URLSession = .shared,
-        endpoint: URL = URL(string: "https://api.harvestapp.com/v2/time_entries")!
+        baseURL: URL = URL(string: "https://api.harvestapp.com")!
     ) {
         self.token = token
         self.accountID = accountID
@@ -66,37 +82,99 @@ struct HarvestClient {
         let contact = contactEmail.isEmpty ? "no-reply@tally.local" : contactEmail
         self.userAgent = "Tally for macOS (\(contact))"
         self.session = session
-        self.endpoint = endpoint
+        self.baseURL = baseURL
     }
 
-    /// Push a single time entry. The default project/task IDs come from the
-    /// caller and are applied when the entry has no explicit projectRef.
-    func push(
-        _ entry: TimeEntry,
-        defaultProjectID: String,
-        defaultTaskID: String
-    ) async -> PushResult {
-        guard !token.isEmpty, !accountID.isEmpty else {
-            return PushResult(entryID: entry.id, outcome: .failure(.missingCredentials))
-        }
-        // Resolve project/task. For MVP, we only use the defaults — projectRef
-        // assignment in the notch isn't wired up yet.
-        guard !defaultProjectID.isEmpty, !defaultTaskID.isEmpty else {
-            return PushResult(entryID: entry.id, outcome: .failure(.missingDefaultProject))
-        }
-        guard let projectID = Int64(defaultProjectID) else {
-            return PushResult(entryID: entry.id, outcome: .failure(.invalidIdentifier(defaultProjectID)))
-        }
-        guard let taskID = Int64(defaultTaskID) else {
-            return PushResult(entryID: entry.id, outcome: .failure(.invalidIdentifier(defaultTaskID)))
-        }
+    private var timeEntriesEndpoint: URL {
+        baseURL.appendingPathComponent("/v2/time_entries")
+    }
 
-        var req = URLRequest(url: endpoint)
-        req.httpMethod = "POST"
+    private var projectAssignmentsEndpoint: URL {
+        baseURL.appendingPathComponent("/v2/users/me/project_assignments")
+    }
+
+    private func makeRequest(url: URL, method: String) -> URLRequest {
+        var req = URLRequest(url: url)
+        req.httpMethod = method
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue(accountID, forHTTPHeaderField: "Harvest-Account-Id")
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        return req
+    }
+
+    /// Fetch the authenticated user's project assignments. Each project is
+    /// returned with the tasks the user is allowed to log against.
+    /// Paginates through Harvest's per_page=100 default until done.
+    func listProjects() async throws -> [HarvestProject] {
+        guard !token.isEmpty, !accountID.isEmpty else {
+            throw HarvestError.missingCredentials
+        }
+        var results: [HarvestProject] = []
+        var page = 1
+        while true {
+            var comps = URLComponents(url: projectAssignmentsEndpoint, resolvingAgainstBaseURL: false)!
+            comps.queryItems = [
+                URLQueryItem(name: "page", value: String(page)),
+                URLQueryItem(name: "per_page", value: "100"),
+            ]
+            let req = makeRequest(url: comps.url!, method: "GET")
+            let (data, response) = try await session.data(for: req)
+            guard let http = response as? HTTPURLResponse else {
+                throw HarvestError.transport("non-HTTP response")
+            }
+            guard (200..<300).contains(http.statusCode) else {
+                let bodyStr = String(data: data, encoding: .utf8) ?? ""
+                throw HarvestError.http(status: http.statusCode, body: bodyStr)
+            }
+            let decoded: AssignmentsPage
+            do {
+                decoded = try JSONDecoder().decode(AssignmentsPage.self, from: data)
+            } catch {
+                throw HarvestError.decoding(String(describing: error))
+            }
+            for assignment in decoded.project_assignments {
+                let tasks = assignment.task_assignments.map {
+                    HarvestTask(id: $0.task.id, name: $0.task.name)
+                }
+                results.append(HarvestProject(
+                    id: assignment.project.id,
+                    name: assignment.project.name,
+                    clientName: assignment.client?.name,
+                    tasks: tasks
+                ))
+            }
+            if decoded.next_page == nil { break }
+            page = decoded.next_page!
+        }
+        return results
+    }
+
+    private struct AssignmentsPage: Decodable {
+        let project_assignments: [Assignment]
+        let next_page: Int?
+        struct Assignment: Decodable {
+            let project: ProjectInfo
+            let client: ClientInfo?
+            let task_assignments: [TaskAssignment]
+        }
+        struct ProjectInfo: Decodable { let id: Int64; let name: String }
+        struct ClientInfo: Decodable { let name: String? }
+        struct TaskAssignment: Decodable { let task: TaskInfo }
+        struct TaskInfo: Decodable { let id: Int64; let name: String }
+    }
+
+    /// Push a single time entry using the caller-supplied project + task IDs.
+    func push(
+        _ entry: TimeEntry,
+        projectID: Int64,
+        taskID: Int64
+    ) async -> PushResult {
+        guard !token.isEmpty, !accountID.isEmpty else {
+            return PushResult(entryID: entry.id, outcome: .failure(.missingCredentials))
+        }
+
+        var req = makeRequest(url: timeEntriesEndpoint, method: "POST")
 
         let durationHours = entry.hourEnd.timeIntervalSince(entry.hourStart) / 3600.0
         let spentDate = Self.dateFormatter.string(from: entry.hourStart)
@@ -135,16 +213,23 @@ struct HarvestClient {
         }
     }
 
-    /// Push a batch of entries sequentially. Returns one result per entry.
+    /// One-row export plan: which entry + which Harvest project/task to use.
+    /// Names are captured at export time so the History view can render them
+    /// without re-fetching from Harvest later.
+    struct PushPlan: Sendable {
+        let entry: TimeEntry
+        let projectID: Int64
+        let taskID: Int64
+        let projectName: String
+        let taskName: String
+    }
+
+    /// Push a batch of pre-resolved (entry, project, task) plans sequentially.
     /// Sequential (not parallel) to stay friendly to Harvest's rate limits.
-    func pushBatch(
-        _ entries: [TimeEntry],
-        defaultProjectID: String,
-        defaultTaskID: String
-    ) async -> [PushResult] {
+    func pushBatch(_ plans: [PushPlan]) async -> [PushResult] {
         var results: [PushResult] = []
-        for entry in entries {
-            let r = await push(entry, defaultProjectID: defaultProjectID, defaultTaskID: defaultTaskID)
+        for plan in plans {
+            let r = await push(plan.entry, projectID: plan.projectID, taskID: plan.taskID)
             results.append(r)
         }
         return results

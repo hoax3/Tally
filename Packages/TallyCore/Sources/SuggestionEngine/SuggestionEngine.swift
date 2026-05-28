@@ -36,6 +36,7 @@ public struct SuggestionEngine: Sendable {
                 Self.log.debug("trying provider \(provider.providerID, privacy: .public)")
                 print("[Tally] SuggestionEngine: trying provider \(provider.providerID)")
                 let response = try await provider.complete(request)
+                await LastLLMCallStore.shared.record(request: request, response: response)
                 let preview = response.rawText.prefix(300)
                 Self.log.info("provider \(response.providerID, privacy: .public) returned \(response.rawText.count) chars; preview = \(preview, privacy: .public)")
                 print("[Tally] SuggestionEngine: \(response.providerID) returned \(response.rawText.count) chars: \(preview)")

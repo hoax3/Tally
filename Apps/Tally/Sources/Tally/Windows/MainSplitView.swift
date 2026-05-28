@@ -14,7 +14,14 @@ enum MainPane: String, CaseIterable, Hashable {
 
 struct MainSplitView: View {
     @State private var selection: MainPane = .today
+    @State private var showAccessibilityBanner = AccessibilityBannerState.shouldShow
+    @Bindable var historyRefresh: HistoryRefreshTrigger
     let repository: TimeEntryRepository?
+
+    init(repository: TimeEntryRepository?, historyRefresh: HistoryRefreshTrigger) {
+        self.repository = repository
+        self.historyRefresh = historyRefresh
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -47,9 +54,24 @@ struct MainSplitView: View {
 
     @ViewBuilder private var detail: some View {
         if let repository {
-            switch selection {
-            case .today: HistoryView(repository: repository, mode: .today)
-            case .week:  HistoryView(repository: repository, mode: .week)
+            VStack(spacing: 0) {
+                if showAccessibilityBanner {
+                    accessibilityBanner
+                }
+                switch selection {
+                case .today:
+                    HistoryView(
+                        repository: repository,
+                        mode: .today,
+                        refreshTrigger: historyRefresh
+                    )
+                case .week:
+                    HistoryView(
+                        repository: repository,
+                        mode: .week,
+                        refreshTrigger: historyRefresh
+                    )
+                }
             }
         } else {
             VStack {
@@ -59,5 +81,28 @@ struct MainSplitView: View {
                     .padding(.top, 8)
             }
         }
+    }
+
+    private var accessibilityBanner: some View {
+        HStack {
+            Text("Accessibility is off — window titles won't improve suggestions.")
+                .font(.system(size: 11))
+                .foregroundStyle(Palette.bodyDim)
+            Spacer()
+            Button("Open Settings") {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                    NSWorkspace.shared.open(url)
+                }
+            }
+            .controlSize(.small)
+            Button("Dismiss") {
+                AccessibilityBannerState.dismiss()
+                showAccessibilityBanner = false
+            }
+                .controlSize(.small)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Palette.panel)
     }
 }

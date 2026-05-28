@@ -9,19 +9,17 @@ final class NotchPresenter {
 
     func show(
         hourLabel: String,
-        suggestions: [Suggestion],
+        state: CheckInPanelState,
         onConfirm: @escaping (Suggestion) -> Void,
         onSkip: @escaping () -> Void = {},
-        /// Called when the panel closes for ANY reason (confirm, skip, edit,
-        /// click-outside, Escape). Useful for chaining catch-up prompts.
+        /// Click-outside or 30s idle — persist top suggestion as draft.
+        onDraft: @escaping (Suggestion?) -> Void = { _ in },
+        /// Escape — close without persisting.
+        onEscape: @escaping () -> Void = {},
         onClose: @escaping () -> Void = {}
     ) {
         guard let screen = NSScreen.main else { return }
 
-        // onClose can be reached via multiple paths: user action (confirm /
-        // skip / edit), Escape, or click-outside. Dismissing the panel also
-        // fires windowDidResignKey, which would route back here a second time.
-        // Use a once-guard so onClose fires exactly once per show() call.
         let closeGuard = OnceBox(onClose)
 
         let wrappedConfirm: (Suggestion) -> Void = { [weak self] s in
@@ -34,9 +32,14 @@ final class NotchPresenter {
             onSkip()
             closeGuard.fire()
         }
-        // Escape + click-outside close the panel without persisting anything.
-        let wrappedDismiss: () -> Void = { [weak self] in
+        let wrappedDraft: (Suggestion?) -> Void = { [weak self] suggestion in
             self?.dismiss()
+            onDraft(suggestion)
+            closeGuard.fire()
+        }
+        let wrappedEscape: () -> Void = { [weak self] in
+            self?.dismiss()
+            onEscape()
             closeGuard.fire()
         }
 
@@ -45,21 +48,34 @@ final class NotchPresenter {
             let panelWidth = notch.width + shoulderInset * 2
             let card = NotchCard(
                 hourLabel: hourLabel,
-                suggestions: suggestions,
+                state: state,
                 onConfirm: wrappedConfirm,
                 onSkip: wrappedSkip,
-                onDismiss: wrappedDismiss,
+                onDraft: wrappedDraft,
+                onEscape: wrappedEscape,
                 notchWidth: notch.width,
                 notchHeight: notch.height,
                 shoulderInset: shoulderInset
             )
             let p = NotchPanel(content: card, anchorRect: notch, width: panelWidth)
-            p.onResignKey = wrappedDismiss
+            p.onResignKey = {
+                if case .ready(let suggestions) = state.status, let top = suggestions.first {
+                    wrappedDraft(top)
+                } else {
+                    wrappedEscape()
+                }
+            }
             panel = p
             p.makeKeyAndOrderFront(nil)
         } else {
+            // No notch — HUDPill fallback. The pill doesn't render a loading
+            // state yet; render with whatever suggestions are currently set.
+            let pillSuggestions: [Suggestion] = {
+                if case .ready(let s) = state.status { return s }
+                return []
+            }()
             let pill = HUDPill(
-                suggestions: suggestions,
+                suggestions: pillSuggestions,
                 onConfirm: wrappedConfirm,
                 onSkip: wrappedSkip
             )
@@ -71,15 +87,127 @@ final class NotchPresenter {
                 height: 0
             )
             let p = NotchPanel(content: pill, anchorRect: anchor, width: 440)
-            p.onResignKey = wrappedDismiss
+            p.onResignKey = {
+                if let top = pillSuggestions.first {
+                    wrappedDraft(top)
+                } else {
+                    wrappedEscape()
+                }
+            }
             panel = p
             p.makeKeyAndOrderFront(nil)
         }
     }
 
+    func showMorningBrief(
+        dayLabel: String,
+        totalHours: Double,
+        confirmedCount: Int,
+        skippedCount: Int,
+        topEntries: [TimeEntry],
+        onOpenHistory: @escaping () -> Void,
+        onClose: @escaping () -> Void = {}
+    ) {
+        guard let screen = NSScreen.main, let notch = hardware.notchFrame(on: screen) else { return }
+
+        let closeGuard = OnceBox(onClose)
+        let wrappedDismiss: () -> Void = { [weak self] in
+            self?.dismiss()
+            closeGuard.fire()
+        }
+        let wrappedOpenHistory: () -> Void = { [weak self] in
+            self?.dismiss()
+            onOpenHistory()
+            closeGuard.fire()
+        }
+
+        let shoulderInset: CGFloat = 110
+        let panelWidth = notch.width + shoulderInset * 2
+        let card = MorningBriefCard(
+            dayLabel: dayLabel,
+            totalHours: totalHours,
+            confirmedCount: confirmedCount,
+            skippedCount: skippedCount,
+            topEntries: topEntries,
+            onOpenHistory: wrappedOpenHistory,
+            onDismiss: wrappedDismiss,
+            notchWidth: notch.width,
+            notchHeight: notch.height,
+            shoulderInset: shoulderInset
+        )
+        let p = NotchPanel(content: card, anchorRect: notch, width: panelWidth)
+        p.onResignKey = wrappedDismiss
+        panel = p
+        p.makeKeyAndOrderFront(nil)
+    }
+
     func dismiss() {
         panel?.orderOut(nil)
         panel = nil
+    }
+
+    /// Shows the catch-up summary card. Exactly one of the callbacks will
+    /// fire — and onClose always fires when the panel closes (via either
+    /// button click or click-outside / Esc).
+    func showCatchupSummary(
+        missedCount: Int,
+        hourLabels: [String],
+        aiEnabled: Bool,
+        onWalkThrough: @escaping () -> Void,
+        onAutoDraft: @escaping () -> Void,
+        onSetupAI: @escaping () -> Void,
+        onLater: @escaping () -> Void,
+        onClose: @escaping () -> Void = {}
+    ) {
+        guard let screen = NSScreen.main, let notch = hardware.notchFrame(on: screen) else {
+            // No notch — fall back to onLater (we don't yet have an HUD-pill
+            // variant for the summary).
+            onLater()
+            onClose()
+            return
+        }
+
+        let closeGuard = OnceBox(onClose)
+
+        let wrappedWalkThrough: () -> Void = { [weak self] in
+            self?.dismiss()
+            onWalkThrough()
+            closeGuard.fire()
+        }
+        let wrappedAutoDraft: () -> Void = { [weak self] in
+            self?.dismiss()
+            onAutoDraft()
+            closeGuard.fire()
+        }
+        let wrappedSetupAI: () -> Void = { [weak self] in
+            self?.dismiss()
+            onSetupAI()
+            closeGuard.fire()
+        }
+        let wrappedLater: () -> Void = { [weak self] in
+            self?.dismiss()
+            onLater()
+            closeGuard.fire()
+        }
+
+        let shoulderInset: CGFloat = 110
+        let panelWidth = notch.width + shoulderInset * 2
+        let card = CatchupSummaryCard(
+            missedCount: missedCount,
+            hourLabels: hourLabels,
+            aiEnabled: aiEnabled,
+            onWalkThrough: wrappedWalkThrough,
+            onAutoDraft: wrappedAutoDraft,
+            onSetupAI: wrappedSetupAI,
+            onLater: wrappedLater,
+            notchWidth: notch.width,
+            notchHeight: notch.height,
+            shoulderInset: shoulderInset
+        )
+        let p = NotchPanel(content: card, anchorRect: notch, width: panelWidth)
+        p.onResignKey = wrappedLater  // click-outside == later
+        panel = p
+        p.makeKeyAndOrderFront(nil)
     }
 }
 

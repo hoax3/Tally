@@ -16,8 +16,13 @@ let package = Package(
                 .product(name: "ContextObservers", package: "TallyCore"),
                 .product(name: "SuggestionEngine", package: "TallyCore"),
                 .product(name: "Scheduler", package: "TallyCore"),
+                .product(name: "ExportSinks", package: "TallyCore"),
             ],
-            exclude: ["Resources/Info.plist", "Resources/Tally.entitlements"]
+            exclude: [
+                "Resources/Info.plist",
+                "Resources/Tally.entitlements",
+                "Update/README.md",
+            ]
         ),
         .testTarget(
             name: "TallyAppTests",

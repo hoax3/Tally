@@ -1,11 +1,12 @@
 import Foundation
+import ExportSinks
 
 public struct AppSettings: Equatable, Codable, Sendable {
     public enum CheckInCadence: String, Codable, Sendable, CaseIterable {
         case everyHour, every30Min, custom
     }
     public enum Provider: String, Codable, Sendable, CaseIterable {
-        case foundationModels, claude, openai, ollama, none
+        case foundationModels, claude, openai, ollama, lmStudio, none
     }
     public enum PromptStyle: String, Codable, Sendable, CaseIterable {
         case terse, descriptive, verbatim
@@ -18,6 +19,19 @@ public struct AppSettings: Equatable, Codable, Sendable {
     }
     public enum CatchupPolicy: String, Codable, Sendable, CaseIterable {
         case ask, autoDraft, skip
+    }
+    public enum MenubarIconStyle: String, Codable, Sendable, CaseIterable {
+        case tally, clock, dot
+    }
+    public struct QuietWindow: Equatable, Codable, Sendable, Identifiable {
+        public var id: UUID
+        public var start: TimeOfDay
+        public var end: TimeOfDay
+        public init(id: UUID = UUID(), start: TimeOfDay, end: TimeOfDay) {
+            self.id = id
+            self.start = start
+            self.end = end
+        }
     }
     public struct TimeOfDay: Equatable, Codable, Sendable {
         public var hour: Int
@@ -46,14 +60,24 @@ public struct AppSettings: Equatable, Codable, Sendable {
     public var sound: SoundOption
     public var useDynamicNotch: Bool
     public var launchAtLogin: Bool
+    public var showMenubarIcon: Bool
+    public var menubarIconStyle: MenubarIconStyle
+    public var customIntervalMinutes: Int
+    public var quietWindows: [QuietWindow]
     public var hasCompletedFirstRun: Bool
     public var ollamaModel: String
     public var ollamaEndpoint: String
+    public var lmStudioModel: String
+    public var lmStudioEndpoint: String
     // Harvest integration (Phase 2). PAT is stored in the keychain, never here.
     public var harvestAccountID: String
     public var harvestDefaultProjectID: String
     public var harvestDefaultTaskID: String
     public var harvestContactEmail: String  // for User-Agent header, per Harvest API requirements
+    public var harvestAutoPushEnabled: Bool
+    public var harvestDefaultProjectName: String
+    public var harvestDefaultTaskName: String
+    public var harvestMappingRules: [HarvestMappingRule]
 
     public init() {
         workdayWeekdays = Set([2, 3, 4, 5, 6])
@@ -64,7 +88,9 @@ public struct AppSettings: Equatable, Codable, Sendable {
         lunchEnd = .init(hour: 13, minute: 0)
         catchupPolicy = .ask
         morningBriefEnabled = false
-        morningBriefAt = .init(hour: 9, minute: 0)
+        // Default to 10 min before workdayStart (9:00) so the brief lands
+        // just before the user starts logging.
+        morningBriefAt = .init(hour: 8, minute: 50)
         provider = .foundationModels
         suggestionCount = 3
         promptStyle = .terse
@@ -74,13 +100,23 @@ public struct AppSettings: Equatable, Codable, Sendable {
         sound = .tick
         useDynamicNotch = true
         launchAtLogin = false
+        showMenubarIcon = true
+        menubarIconStyle = .clock
+        customIntervalMinutes = 60
+        quietWindows = []
         hasCompletedFirstRun = false
         ollamaModel = "gemma4"
         ollamaEndpoint = "http://localhost:11434/api/chat"
+        lmStudioModel = ""
+        lmStudioEndpoint = "http://localhost:1234/v1/chat/completions"
         harvestAccountID = ""
         harvestDefaultProjectID = ""
         harvestDefaultTaskID = ""
         harvestContactEmail = ""
+        harvestAutoPushEnabled = false
+        harvestDefaultProjectName = ""
+        harvestDefaultTaskName = ""
+        harvestMappingRules = []
     }
 
     // Custom decoder so new fields added in later versions don't break decoding
@@ -106,12 +142,22 @@ public struct AppSettings: Equatable, Codable, Sendable {
         self.sound = try c.decodeIfPresent(SoundOption.self, forKey: .sound) ?? d.sound
         self.useDynamicNotch = try c.decodeIfPresent(Bool.self, forKey: .useDynamicNotch) ?? d.useDynamicNotch
         self.launchAtLogin = try c.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? d.launchAtLogin
+        self.showMenubarIcon = try c.decodeIfPresent(Bool.self, forKey: .showMenubarIcon) ?? d.showMenubarIcon
+        self.menubarIconStyle = try c.decodeIfPresent(MenubarIconStyle.self, forKey: .menubarIconStyle) ?? d.menubarIconStyle
+        self.customIntervalMinutes = try c.decodeIfPresent(Int.self, forKey: .customIntervalMinutes) ?? d.customIntervalMinutes
+        self.quietWindows = try c.decodeIfPresent([QuietWindow].self, forKey: .quietWindows) ?? d.quietWindows
         self.hasCompletedFirstRun = try c.decodeIfPresent(Bool.self, forKey: .hasCompletedFirstRun) ?? d.hasCompletedFirstRun
         self.ollamaModel = try c.decodeIfPresent(String.self, forKey: .ollamaModel) ?? d.ollamaModel
         self.ollamaEndpoint = try c.decodeIfPresent(String.self, forKey: .ollamaEndpoint) ?? d.ollamaEndpoint
+        self.lmStudioModel = try c.decodeIfPresent(String.self, forKey: .lmStudioModel) ?? d.lmStudioModel
+        self.lmStudioEndpoint = try c.decodeIfPresent(String.self, forKey: .lmStudioEndpoint) ?? d.lmStudioEndpoint
         self.harvestAccountID = try c.decodeIfPresent(String.self, forKey: .harvestAccountID) ?? d.harvestAccountID
         self.harvestDefaultProjectID = try c.decodeIfPresent(String.self, forKey: .harvestDefaultProjectID) ?? d.harvestDefaultProjectID
         self.harvestDefaultTaskID = try c.decodeIfPresent(String.self, forKey: .harvestDefaultTaskID) ?? d.harvestDefaultTaskID
         self.harvestContactEmail = try c.decodeIfPresent(String.self, forKey: .harvestContactEmail) ?? d.harvestContactEmail
+        self.harvestAutoPushEnabled = try c.decodeIfPresent(Bool.self, forKey: .harvestAutoPushEnabled) ?? d.harvestAutoPushEnabled
+        self.harvestDefaultProjectName = try c.decodeIfPresent(String.self, forKey: .harvestDefaultProjectName) ?? d.harvestDefaultProjectName
+        self.harvestDefaultTaskName = try c.decodeIfPresent(String.self, forKey: .harvestDefaultTaskName) ?? d.harvestDefaultTaskName
+        self.harvestMappingRules = try c.decodeIfPresent([HarvestMappingRule].self, forKey: .harvestMappingRules) ?? d.harvestMappingRules
     }
 }

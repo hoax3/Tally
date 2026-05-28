@@ -62,17 +62,19 @@ struct PermissionsStep: View {
                     .font(.footnote)
                     .padding(.top, 4)
             }
-            Text("Status refreshes when you return to this window from System Settings.")
+            Text("If a permission still shows 'Request' after granting it: macOS caches code-signing identity per app. If Tally was rebuilt with a different signature, remove Tally from System Settings and re-add it.")
                 .foregroundStyle(Palette.bodyFaint)
                 .font(.footnote)
-            HStack {
+            HStack(spacing: 12) {
+                Button("Re-check permissions") { refreshAll() }
+                    .controlSize(.small)
                 Button("Copy debug info") {
                     let info = buildDiagnostic()
                     diagnostic = info
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(info, forType: .string)
                 }
-                .font(.caption)
+                .controlSize(.small)
                 if !diagnostic.isEmpty {
                     Text("Copied")
                         .font(.caption)

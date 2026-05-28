@@ -11,26 +11,40 @@ final class CatchupController {
     private let orchestrator: CheckInOrchestrator
     private let repository: TimeEntryRepository
     private let settingsStore: SettingsStore
+    private let presenter: NotchPresenter
 
     private var queue: [Date] = []
     private var presenting = false
+    /// True while the summary card is on screen. Suppresses duplicate
+    /// summary prompts triggered by wake-from-sleep.
+    private var summaryShowing = false
+
+    /// Called when the user picks "Set up AI first →" on the summary card.
+    var onOpenSettings: (() -> Void)?
+
+    /// Fired with the number of missed hours detected (0 when none).
+    var onMissedHourCountChange: ((Int) -> Void)?
 
     init(
         orchestrator: CheckInOrchestrator,
         repository: TimeEntryRepository,
-        settingsStore: SettingsStore
+        settingsStore: SettingsStore,
+        presenter: NotchPresenter
     ) {
         self.orchestrator = orchestrator
         self.repository = repository
         self.settingsStore = settingsStore
+        self.presenter = presenter
     }
 
-    /// Find missed hours and present them one at a time. Safe to call multiple
-    /// times — already-queued hours aren't enqueued twice.
+    /// Find missed hours. If multiple, prompt the user with a summary card
+    /// to choose walk-through / auto-draft / later. If a single hour is
+    /// missed, present it directly (no summary friction).
     func detectAndPresent(now: Date = Date()) async {
+        guard !summaryShowing else { return }
         let settings = settingsStore.settings
-        let workday = makeWorkdayWindow(from: settings)
-        let cadence = makeCadence(from: settings.checkInCadence)
+        let workday = WorkdayConfig.window(from: settings)
+        let cadence = WorkdayConfig.cadence(from: settings)
 
         let lookbackDays = 1  // today only, to avoid Monday-morning ambush
         let calendar = Calendar.current
@@ -46,21 +60,56 @@ final class CatchupController {
             existingEntries: existing,
             lookbackDays: lookbackDays
         )
-        // Deduplicate against anything we already have queued or are presenting.
         let queued = Set(queue)
         let toAdd = missed.filter { !queued.contains($0) }
         if toAdd.isEmpty {
             print("[Tally] CatchupController: no missed hours")
+            onMissedHourCountChange?(0)
             return
         }
-        print("[Tally] CatchupController: queueing \(toAdd.count) missed hour(s)")
-        queue.append(contentsOf: toAdd)
-        await presentNextIfIdle()
+        onMissedHourCountChange?(toAdd.count)
+        print("[Tally] CatchupController: detected \(toAdd.count) missed hour(s)")
+
+        // Single missed hour: skip the summary and go straight to walk-through.
+        if toAdd.count == 1 {
+            queue.append(contentsOf: toAdd)
+            await presentNextIfIdle()
+            return
+        }
+
+        // Multiple: present the summary card so the user picks how to handle.
+        summaryShowing = true
+        let labels = toAdd.prefix(6).map(Self.hourLabel(_:))
+        let aiEnabled = settings.provider != .none
+        presenter.showCatchupSummary(
+            missedCount: toAdd.count,
+            hourLabels: labels,
+            aiEnabled: aiEnabled,
+            onWalkThrough: { [weak self] in
+                guard let self else { return }
+                self.queue.append(contentsOf: toAdd)
+                Task { @MainActor [weak self] in await self?.presentNextIfIdle() }
+            },
+            onAutoDraft: { [weak self] in
+                guard let self else { return }
+                Task { @MainActor [weak self] in await self?.autoDraftAll(toAdd) }
+            },
+            onSetupAI: { [weak self] in
+                self?.onOpenSettings?()
+            },
+            onLater: { /* nothing — user dismissed; we'll re-prompt next launch */ },
+            onClose: { [weak self] in
+                self?.summaryShowing = false
+            }
+        )
     }
 
     private func presentNextIfIdle() async {
         guard !presenting else { return }
-        guard let next = queue.first else { return }
+        guard let next = queue.first else {
+            onMissedHourCountChange?(0)
+            return
+        }
         queue.removeFirst()
         presenting = true
         await orchestrator.performCheckIn(at: next) { [weak self] in
@@ -72,34 +121,20 @@ final class CatchupController {
         }
     }
 
-    private func makeWorkdayWindow(from settings: AppSettings) -> WorkdayWindow {
-        let start = WorkdayWindow.TimeOfDay(
-            hour: settings.workdayStart.hour,
-            minute: settings.workdayStart.minute
-        )
-        let end = WorkdayWindow.TimeOfDay(
-            hour: settings.workdayEnd.hour,
-            minute: settings.workdayEnd.minute
-        )
-        let lunch: WorkdayWindow.Range? = {
-            guard let ls = settings.lunchStart, let le = settings.lunchEnd else { return nil }
-            return WorkdayWindow.Range(
-                start: .init(hour: ls.hour, minute: ls.minute),
-                end: .init(hour: le.hour, minute: le.minute)
-            )
-        }()
-        return WorkdayWindow(
-            weekdays: settings.workdayWeekdays,
-            dayRange: .init(start: start, end: end),
-            lunch: lunch
-        )
+    private func autoDraftAll(_ hours: [Date]) async {
+        print("[Tally] CatchupController: auto-drafting \(hours.count) hour(s)")
+        for hour in hours {
+            await orchestrator.draftAndPersist(at: hour)
+        }
+        print("[Tally] CatchupController: auto-draft complete")
     }
 
-    private func makeCadence(from setting: AppSettings.CheckInCadence) -> CheckInCadence {
-        switch setting {
-        case .everyHour: return .everyHour
-        case .every30Min: return .everyHalfHour
-        case .custom: return .everyHour
-        }
+    private static func hourLabel(_ hour: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "ha"
+        f.amSymbol = "a"
+        f.pmSymbol = "p"
+        return f.string(from: hour).lowercased()
     }
+
 }

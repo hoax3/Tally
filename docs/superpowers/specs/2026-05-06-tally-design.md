@@ -4,6 +4,9 @@
 - **Codename in repo:** `billy-ng` (renaming deferred)
 - **Product name:** Tally
 - **Status:** Draft for implementation
+- **As-built (implementation truth):** [2026-05-21-tally-as-built.md](../2026-05-21-tally-as-built.md) — reconcile spec vs repo before planning new work
+- **Phase 1 completion plan:** [2026-05-21-tally-phase1d-completion.md](../plans/2026-05-21-tally-phase1d-completion.md)
+- **Phase 2 Harvest plan:** [2026-05-21-tally-phase2-harvest-export.md](../plans/2026-05-21-tally-phase2-harvest-export.md)
 
 ## 1. Summary
 
@@ -197,7 +200,7 @@ After confirmation:
 - **LLM call timed out / failed:** notch shows "Quick log:" with a single text field; ↵ confirms, Esc defers to draft.
 - **No active workday:** no notification fires. Settings can override per-hour for "log this hour anyway."
 - **User idle the whole hour** (no app/window changes, no calendar event): card opens with "Looks like you were away. Skip / log anyway?" — does not consume an LLM call.
-- **Mac asleep at top of hour:** on wake, if up to 2 hours were missed, fire a catch-up sequence (one card per missed hour). If more, surface a `Pending check-ins (N)` chip in the menubar that the user clears at their pace.
+- **Mac asleep at top of hour:** on wake, if up to 2 hours were missed, fire a catch-up sequence (one card per missed hour). If more, surface a `Pending check-ins (N)` chip in the menubar that the user clears at their pace. *(Planned follow-up: numeric badge on the menubar icon for missed-hour count — see [Phase 1D Task 16](../plans/2026-05-21-tally-phase1d-completion.md#follow-up--task-16-menubar-missed-hour-badge-post-1d). Shipped today: catch-up summary card + queue.)*
 - **Accessibility permission denied:** observer falls back to active-app name only. Suggestion quality drops; we surface a one-time banner explaining the trade-off.
 
 ### 6.3 Morning brief (Phase 3)

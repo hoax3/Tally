@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "ContextObservers", targets: ["ContextObservers"]),
         .library(name: "SuggestionEngine", targets: ["SuggestionEngine"]),
         .library(name: "Scheduler", targets: ["Scheduler"]),
+        .library(name: "ExportSinks", targets: ["ExportSinks"]),
         .library(name: "TallyTesting", targets: ["TallyTesting"]),
     ],
     dependencies: [
@@ -37,6 +38,10 @@ let package = Package(
             dependencies: ["TallyKit"]
         ),
         .target(
+            name: "ExportSinks",
+            dependencies: ["TallyKit"]
+        ),
+        .target(
             name: "TallyTesting",
             dependencies: ["TallyKit", "SuggestionEngine"]
         ),
@@ -60,6 +65,10 @@ let package = Package(
         .testTarget(
             name: "SchedulerTests",
             dependencies: ["Scheduler", "TallyTesting"]
+        ),
+        .testTarget(
+            name: "ExportSinksTests",
+            dependencies: ["ExportSinks", "TallyTesting"]
         ),
     ],
     swiftLanguageModes: [.v6]

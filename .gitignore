@@ -4,6 +4,10 @@
 # Brainstorming session artifacts
 .superpowers/
 
+# Local agent state (Claude / Cursor sessions, debug logs)
+.claude/
+.cursor/
+
 # Xcode / SwiftPM
 .build/
 .swiftpm/

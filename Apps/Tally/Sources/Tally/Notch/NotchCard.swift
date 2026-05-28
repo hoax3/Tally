@@ -3,11 +3,13 @@ import TallyKit
 
 struct NotchCard: View {
     let hourLabel: String
-    let suggestions: [Suggestion]
+    @Bindable var state: CheckInPanelState
     var onConfirm: (Suggestion) -> Void
     var onSkip: () -> Void
-    /// Closes the panel without persisting an entry (Esc / click-outside).
-    var onDismiss: () -> Void = {}
+    /// Saves top suggestion as draft (click-outside, 30s idle).
+    var onDraft: (Suggestion?) -> Void = { _ in }
+    /// Escape — close without persisting.
+    var onEscape: () -> Void = {}
     /// Width of the hardware notch. The card draws shoulders on either side
     /// that extend up alongside the notch to the screen top.
     let notchWidth: CGFloat
@@ -25,7 +27,22 @@ struct NotchCard: View {
     /// (option 4 "Write your own…"), so commit persists it as `.userTyped`
     /// rather than as an edit of an existing suggestion.
     @State private var editingWriteOwn: Bool = false
+    @State private var userInteracted: Bool = false
+    @State private var autoDismissTask: Task<Void, Never>?
 
+    private var isAway: Bool {
+        if case .away = state.status { return true }
+        return false
+    }
+
+    private var suggestions: [Suggestion] {
+        if case .ready(let s) = state.status { return s }
+        return []
+    }
+    private var isLoading: Bool {
+        if case .loading = state.status { return true }
+        return false
+    }
     private var hasSuggestions: Bool { !suggestions.isEmpty }
     private var visibleCount: Int { min(suggestions.count, 3) }
     /// Number of selectable rows: suggestion rows + the "write own" row.
@@ -44,11 +61,15 @@ struct NotchCard: View {
                     .font(.system(size: 9, design: .monospaced))
                     .foregroundStyle(Palette.bodyFaint)
             }
-            Text("What were you doing?")
+            Text(promptTitle)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.body)
 
-            if hasSuggestions && editing {
+            if isAway {
+                awayContent
+            } else if isLoading {
+                loadingContent
+            } else if hasSuggestions && editing {
                 editingField
                 HStack {
                     Text("↵ save · esc cancel")
@@ -136,13 +157,111 @@ struct NotchCard: View {
         )
         .opacity(expanded ? 1.0 : 0.0)
         .onAppear {
-            // One-frame delay so the initial state renders before the animation kicks in.
             DispatchQueue.main.async {
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
                     expanded = true
                 }
             }
+            scheduleAutoDismissIfNeeded()
         }
+        .onDisappear {
+            autoDismissTask?.cancel()
+        }
+        .onChange(of: state.status) { _, _ in
+            scheduleAutoDismissIfNeeded()
+        }
+    }
+
+    private var promptTitle: String {
+        if isLoading { return "Thinking…" }
+        if isAway { return "Looks like you were away" }
+        return "What were you doing?"
+    }
+
+    @ViewBuilder
+    private var awayContent: some View {
+        Text("No calendar events and little app activity this hour.")
+            .font(.system(size: 11))
+            .foregroundStyle(Palette.bodyDim)
+        HStack(spacing: 8) {
+            Button("Skip") { markInteraction(); onSkip() }
+                .buttonStyle(.bordered)
+            Button("Log anyway") { markInteraction(); startWritingOwn() }
+                .buttonStyle(.borderedProminent)
+                .tint(Palette.accent)
+        }
+        .padding(.top, 4)
+        if editing {
+            editingField
+            HStack {
+                Text("↵ save · esc cancel")
+                Spacer()
+            }
+            .font(.system(size: 9, design: .monospaced))
+            .foregroundStyle(Palette.bodyFaint)
+        }
+        HStack {
+            Text("S skip")
+            Spacer()
+        }
+        .font(.system(size: 9, design: .monospaced))
+        .foregroundStyle(Palette.bodyFaint)
+    }
+
+    private func markInteraction() {
+        userInteracted = true
+        autoDismissTask?.cancel()
+    }
+
+    private func scheduleAutoDismissIfNeeded() {
+        autoDismissTask?.cancel()
+        guard case .ready = state.status, hasSuggestions else { return }
+        autoDismissTask = Task {
+            try? await Task.sleep(for: .seconds(30))
+            guard !Task.isCancelled, !userInteracted else { return }
+            let top = suggestions.first
+            onDraft(top)
+        }
+    }
+
+    private func draftTopAndDismiss() {
+        markInteraction()
+        onDraft(suggestions.first)
+    }
+
+    @ViewBuilder
+    private var loadingContent: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+                .controlSize(.small)
+                .scaleEffect(0.85)
+                .tint(Palette.accent)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Asking your AI provider…")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Palette.bodyDim)
+                Text("Local reasoning models can take a moment.")
+                    .font(.system(size: 9))
+                    .foregroundStyle(Palette.bodyFaint)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Color.white.opacity(0.04))
+        .overlay(
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(Color.white.opacity(0.06), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        HStack {
+            Text("esc cancel")
+            Spacer()
+            Text("loading…")
+        }
+        .font(.system(size: 9, design: .monospaced))
+        .foregroundStyle(Palette.bodyFaint)
+        .padding(.top, 4)
     }
 
     private var freeTextField: some View {
@@ -179,7 +298,7 @@ struct NotchCard: View {
     }
 
     private func startEditing() {
-        // Only edits a suggestion row, not the "write own" row.
+        markInteraction()
         guard hasSuggestions, selectedIndex < visibleCount,
               suggestions.indices.contains(selectedIndex) else { return }
         editText = suggestions[selectedIndex].text
@@ -188,6 +307,7 @@ struct NotchCard: View {
     }
 
     private func startWritingOwn() {
+        markInteraction()
         editText = ""
         editingWriteOwn = true
         editing = true
@@ -234,6 +354,7 @@ struct NotchCard: View {
     }
 
     private func submitFreeText() {
+        markInteraction()
         let trimmed = freeText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         onConfirm(
@@ -242,6 +363,7 @@ struct NotchCard: View {
     }
 
     private func confirmSelected() {
+        markInteraction()
         guard hasSuggestions else { return }
         if selectedIndex == writeOwnIndex {
             startWritingOwn()
@@ -259,7 +381,15 @@ struct NotchCard: View {
 
     private var shortcutOverlay: some View {
         ZStack {
-            if hasSuggestions && editing {
+            if isLoading {
+                Button("") { onEscape() }
+                    .keyboardShortcut(.escape, modifiers: [])
+            } else if isAway {
+                Button("") { onSkip() }
+                    .keyboardShortcut(KeyEquivalent("s"), modifiers: [])
+                Button("") { onEscape() }
+                    .keyboardShortcut(.escape, modifiers: [])
+            } else if hasSuggestions && editing {
                 // In edit mode: Return commits, Esc cancels back to suggestions.
                 // The TextField's onSubmit also commits, but the button covers
                 // the case where focus isn't in the field.
@@ -284,16 +414,16 @@ struct NotchCard: View {
                     .keyboardShortcut(KeyEquivalent("4"), modifiers: [])
                 Button("") { startEditing() }
                     .keyboardShortcut(KeyEquivalent("e"), modifiers: [])
-                Button("") { onSkip() }
+                Button("") { markInteraction(); onSkip() }
                     .keyboardShortcut(KeyEquivalent("s"), modifiers: [])
-                Button("") { onDismiss() }
+                Button("") { onEscape() }
                     .keyboardShortcut(.escape, modifiers: [])
             } else {
-                Button("") { submitFreeText() }
+                Button("") { markInteraction(); submitFreeText() }
                     .keyboardShortcut(.return, modifiers: [])
-                Button("") { onSkip() }
+                Button("") { markInteraction(); onSkip() }
                     .keyboardShortcut(KeyEquivalent("s"), modifiers: [])
-                Button("") { onDismiss() }
+                Button("") { onEscape() }
                     .keyboardShortcut(.escape, modifiers: [])
             }
         }

@@ -24,6 +24,16 @@ public struct TimeEntry: Equatable, Hashable, Codable, Sendable, Identifiable {
     public var projectRef: ProjectRef?
     public let createdAt: Date
     public var updatedAt: Date
+    /// Harvest time_entry id, set after a successful export. Non-nil means
+    /// the entry has already been pushed and should be skipped on re-export.
+    public var harvestEntryID: Int64?
+    public var harvestExportedAt: Date?
+    /// Harvest project + task this entry was exported under, captured at
+    /// export time so the History view can render them without re-fetching.
+    public var harvestProjectID: Int64?
+    public var harvestTaskID: Int64?
+    public var harvestProjectName: String?
+    public var harvestTaskName: String?
 
     public init(
         id: UUID,
@@ -35,7 +45,13 @@ public struct TimeEntry: Equatable, Hashable, Codable, Sendable, Identifiable {
         billable: Bool,
         projectRef: ProjectRef?,
         createdAt: Date,
-        updatedAt: Date
+        updatedAt: Date,
+        harvestEntryID: Int64? = nil,
+        harvestExportedAt: Date? = nil,
+        harvestProjectID: Int64? = nil,
+        harvestTaskID: Int64? = nil,
+        harvestProjectName: String? = nil,
+        harvestTaskName: String? = nil
     ) {
         self.id = id
         self.hourStart = hourStart
@@ -47,6 +63,12 @@ public struct TimeEntry: Equatable, Hashable, Codable, Sendable, Identifiable {
         self.projectRef = projectRef
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.harvestEntryID = harvestEntryID
+        self.harvestExportedAt = harvestExportedAt
+        self.harvestProjectID = harvestProjectID
+        self.harvestTaskID = harvestTaskID
+        self.harvestProjectName = harvestProjectName
+        self.harvestTaskName = harvestTaskName
     }
 
     public static func draft(

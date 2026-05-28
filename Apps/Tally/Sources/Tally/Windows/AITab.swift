@@ -1,5 +1,6 @@
 import SwiftUI
 import TallyStore
+import SuggestionEngine
 
 struct AITab: View {
     @Bindable var settings: SettingsStore
@@ -19,6 +20,7 @@ struct AITab: View {
                     Text("Claude (BYOK)").tag(AppSettings.Provider.claude)
                     Text("OpenAI (BYOK)").tag(AppSettings.Provider.openai)
                     Text("Ollama (local)").tag(AppSettings.Provider.ollama)
+                    Text("LM Studio (local)").tag(AppSettings.Provider.lmStudio)
                     Text("None (free-text only)").tag(AppSettings.Provider.none)
                 }
                 .pickerStyle(.radioGroup)
@@ -37,9 +39,26 @@ struct AITab: View {
             }
             if settings.settings.provider == .ollama {
                 Section("Ollama") {
-                    TextField("Model", text: $settings.settings.ollamaModel)
                     TextField("Endpoint", text: $settings.settings.ollamaEndpoint)
-                    Text("Default endpoint is http://localhost:11434/api/chat. Make sure `ollama serve` is running and the model is pulled (e.g. `ollama pull gemma4`).")
+                    LocalModelPicker(
+                        provider: .ollama,
+                        endpoint: settings.settings.ollamaEndpoint,
+                        selectedModel: $settings.settings.ollamaModel
+                    )
+                    Text("Default endpoint is http://localhost:11434/api/chat. The model dropdown lists what you've pulled with `ollama pull`.")
+                        .font(.caption)
+                        .foregroundStyle(Palette.bodyDim)
+                }
+            }
+            if settings.settings.provider == .lmStudio {
+                Section("LM Studio") {
+                    TextField("Endpoint", text: $settings.settings.lmStudioEndpoint)
+                    LocalModelPicker(
+                        provider: .lmStudio,
+                        endpoint: settings.settings.lmStudioEndpoint,
+                        selectedModel: $settings.settings.lmStudioModel
+                    )
+                    Text("Default endpoint is http://localhost:1234/v1/chat/completions. The dropdown lists models currently loaded in LM Studio.")
                         .font(.caption)
                         .foregroundStyle(Palette.bodyDim)
                 }
@@ -78,7 +97,7 @@ struct AITab: View {
                 claudeKey = (try? keychain.get(ProviderResolver.claudeKeyName)) ?? ""
             case .openai:
                 openAIKey = (try? keychain.get(ProviderResolver.openAIKeyName)) ?? ""
-            case .foundationModels, .ollama, .none:
+            case .foundationModels, .ollama, .lmStudio, .none:
                 break
             }
         }
@@ -101,29 +120,34 @@ struct AITab: View {
 
 struct PrivacyPanel: View {
     @Environment(\.dismiss) private var dismiss
+    @State private var record: LastLLMCallStore.Record?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("What gets sent to the LLM")
                 .font(.headline)
                 .foregroundStyle(Palette.body)
-            Text("Each hour, Tally sends a prompt describing the apps you used and any calendar events that overlapped that hour. Once a real check-in has fired, this panel will show the exact prompt + payload of the last LLM call. Until then, this preview is illustrative.")
+            Text("Each hour, Tally sends a prompt describing the apps you used and any calendar events that overlapped that hour.")
                 .font(.callout)
                 .foregroundStyle(Palette.bodyDim)
             Divider()
-            Text("Example prompt body").font(.subheadline).foregroundStyle(Palette.body)
-            ScrollView {
-                Text(#"""
-                Hour: 2026-05-06T14:00:00Z – 2026-05-06T15:00:00Z
-                Top apps this hour: Xcode (35 min), Slack (15 min), Safari (10 min)
-                Calendar events overlapping: "Pairing on auth refactor"
-                """#)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Palette.bodyDim)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(8)
-                .background(Palette.panel)
-                .cornerRadius(6)
+            if let record {
+                Text("Last call · \(record.providerID)")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.body)
+                Text("System prompt").font(.caption).foregroundStyle(Palette.bodyFaint)
+                monospacedBlock(record.request.systemPrompt)
+                Text("User prompt").font(.caption).foregroundStyle(Palette.bodyFaint)
+                monospacedBlock(record.request.userPrompt)
+                Text("Model response (preview)").font(.caption).foregroundStyle(Palette.bodyFaint)
+                monospacedBlock(record.responsePreview)
+            } else {
+                Text("No LLM call yet")
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.bodyDim)
+                Text("Trigger a real check-in from the menubar to populate this panel.")
+                    .font(.callout)
+                    .foregroundStyle(Palette.bodyFaint)
             }
             HStack {
                 Spacer()
@@ -131,7 +155,21 @@ struct PrivacyPanel: View {
             }
         }
         .padding(20)
-        .frame(width: 500, height: 360)
+        .frame(width: 520, height: 420)
         .background(Palette.background)
+        .task { record = await LastLLMCallStore.shared.current() }
+    }
+
+    private func monospacedBlock(_ text: String) -> some View {
+        ScrollView {
+            Text(text)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Palette.bodyDim)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
+                .background(Palette.panel)
+                .cornerRadius(6)
+        }
+        .frame(maxHeight: 100)
     }
 }
