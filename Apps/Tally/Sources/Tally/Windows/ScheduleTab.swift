@@ -1,4 +1,5 @@
 import SwiftUI
+import TallyKit
 
 struct ScheduleTab: View {
     @Bindable var settings: SettingsStore
@@ -74,6 +75,26 @@ struct ScheduleTab: View {
                 Toggle("Enabled", isOn: $settings.settings.morningBriefEnabled)
                 TimeOfDayField(label: "At", value: $settings.settings.morningBriefAt)
                     .disabled(!settings.settings.morningBriefEnabled)
+                if settings.settings.morningBriefEnabled {
+                    Text("Composition")
+                        .font(.caption)
+                        .foregroundStyle(Palette.bodyDim)
+                    ForEach(MorningBriefBlock.allCases) { block in
+                        Toggle(
+                            block.displayName,
+                            isOn: Binding(
+                                get: { settings.settings.morningBriefBlocks.contains(block) },
+                                set: { isOn in
+                                    if isOn {
+                                        settings.settings.morningBriefBlocks.insert(block)
+                                    } else {
+                                        settings.settings.morningBriefBlocks.remove(block)
+                                    }
+                                }
+                            )
+                        )
+                    }
+                }
             }
         }
         .formStyle(.grouped)
