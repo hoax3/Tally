@@ -173,7 +173,7 @@ final class MorningBriefRunner {
 
     /// Walks back from `from` (exclusive) until a workday weekday is found.
     /// Capped at 7 days to guarantee termination.
-    static func lastWorkdayBefore(
+    nonisolated static func lastWorkdayBefore(
         _ from: Date,
         weekdays: Set<Int>,
         calendar: Calendar = .current

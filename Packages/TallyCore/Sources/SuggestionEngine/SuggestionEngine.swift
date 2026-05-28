@@ -16,6 +16,26 @@ public struct SuggestionEngine: Sendable {
         self.providers = providers
     }
 
+    /// One-shot raw completion through the provider chain. Returns the first
+    /// successful provider's raw text and id, recording the call to
+    /// `LastLLMCallStore` so the privacy panel reflects it. Used by callers
+    /// that need to parse a non-suggestion response shape (e.g. the morning
+    /// brief focus block, which returns a JSON array of short bullets).
+    public func completeRaw(request: LLMRequest) async throws -> (text: String, providerID: String) {
+        var lastError: Error = LLMError.providerUnavailable
+        for provider in providers {
+            do {
+                let response = try await provider.complete(request)
+                await LastLLMCallStore.shared.record(request: request, response: response)
+                return (response.rawText, response.providerID)
+            } catch {
+                lastError = error
+                continue
+            }
+        }
+        throw lastError
+    }
+
     public func suggest(
         window: ContextWindow,
         count: Int,
