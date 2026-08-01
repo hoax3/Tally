@@ -300,7 +300,7 @@ Rules:
 - TallyStore (GRDB) + local SQLite at `~/Library/Application Support/Tally/`.
 - History view (today, this week).
 - First-run wizard.
-- Signed + notarized DMG with Sparkle.
+- Signed + notarized DMG (GitHub Releases) + Homebrew Cask.
 
 ### Phase 2 — Harvest export
 
