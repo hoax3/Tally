@@ -269,3 +269,4 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-28 | **Pricing decision (later reversed):** freemium Pro tier planned in [Phase 1F](plans/2026-05-28-tally-phase1f-pricing.md). Never implemented. |
 | 2026-07-31 | **Open source pivot:** Phase 1F superseded. No Pro tier / licenses / payment processor. v1 = public repo + LICENSE + free DMG + Sparkle. Only remaining gate is Phase 1E, then [v1 release](plans/2026-05-28-tally-v1-release.md). |
 | 2026-07-31 | **LICENSE locked to MIT** — root `LICENSE` added (Copyright 2026 Justin Begley) |
+| 2026-07-31 | Root `README.md` added (landing + build/test/roadmap; docs stay in-repo — GitHub Wiki explicitly rejected) |
