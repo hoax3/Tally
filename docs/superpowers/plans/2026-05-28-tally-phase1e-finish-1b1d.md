@@ -82,9 +82,9 @@ Targets (release build, idle 5 min):
 | Check-in → suggestions (local LLM) | &lt;300 ms median |
 | Energy Impact (idle) | Low |
 
-- [ ] Record results in `docs/superpowers/perf-baselines.md`
-- [ ] Over-target metrics → follow-up tasks or same-day `perf(tally):` fixes
-- [ ] Commit baselines
+- [x] Record results in `docs/superpowers/perf-baselines.md` (launch+settle sample; Instruments follow-ups noted)
+- [x] Over-target metrics → follow-up tasks or same-day `perf(tally):` fixes
+- [x] Commit baselines
 
 ### Task 6: Manual UI checklist
 
