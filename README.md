@@ -1,4 +1,4 @@
-# Tally
+# ⏱️ Tally
 
 **Hourly time capture for people who bill by the hour — while the work is still fresh.**
 
@@ -17,9 +17,9 @@ Open source under [MIT](LICENSE).
 
 ---
 
-## Features
+## ✨ Features
 
-### Hourly check-in
+### 🔔 Hourly check-in
 - Configurable cadence (hourly / 30‑min / custom) inside your workday window
 - Notch card on notched MacBooks; HUD pill on other displays
 - Suggestions from Apple Intelligence, Claude, OpenAI, Ollama, or LM Studio
@@ -27,32 +27,32 @@ Open source under [MIT](LICENSE).
 - Idle / away detection; auto-draft if you ignore the card
 - Catch-up for missed hours after sleep
 
-### Schedule & history
+### 📅 Schedule & history
 - Edit today’s entries; billable flag and status
 - Lunch break and quiet windows suppress check-ins
 - Launch at login; missed-hour and sync-issue menubar badges
 - First-run wizard
 
-### Morning brief
+### ☀️ Morning brief
 Optional daily summary with toggleable blocks:
-- Today’s agenda
-- Yesterday in numbers
-- Suggested focus (LLM)
+- 📆 Today’s agenda
+- 📊 Yesterday in numbers
+- 🎯 Suggested focus (LLM)
 
 Configure under **Settings → Schedule**.
 
-### Export
-- **Harvest** — PAT, project/task mapping, manual export, optional auto-push
-- **CSV** — no credentials
-- Toggl / Clio — planned post-v1 (PRs welcome)
+### 🚀 Export
+- 🌾 **Harvest** — PAT, project/task mapping, manual export, optional auto-push
+- 📄 **CSV** — no credentials
+- 🔜 Toggl / Clio — planned post-v1 (PRs welcome)
 
 ---
 
-## Privacy
+## 🛡️ Privacy
 
 Local-first by default.
 
-| On your Mac | Only if you opt in |
+| 🟢 On your Mac | 🟡 Only if you opt in |
 |---|---|
 | SQLite under Application Support | Window titles (Accessibility) |
 | Settings and history | Calendar event titles |
@@ -63,16 +63,16 @@ Local-first by default.
 
 ---
 
-## Requirements
+## 🧰 Requirements
 
-- macOS 26+ (Foundation Models / Apple Intelligence baseline)
-- Xcode / Swift 6.2 toolchain
+- 🍎 macOS 26+ (Foundation Models / Apple Intelligence baseline)
+- 🛠️ Xcode / Swift 6.2 toolchain
 - Optional: Accessibility, Calendar, network (cloud AI or Harvest)
 - Optional: Apple Intelligence enabled for on-device suggestions
 
 ---
 
-## Build from source
+## 🛠️ Build from source
 
 ```bash
 git clone <this-repo-url>
@@ -89,7 +89,7 @@ Release-shaped local build:
 
 First launch runs the setup wizard: permissions → AI provider → workday.
 
-### Tests
+### ✅ Tests
 
 ```bash
 cd Packages/TallyCore && swift test
@@ -103,13 +103,13 @@ cd Packages/TallyCore
 TALLY_LIVE_FM=1 swift test --filter liveCompleteWithRealisticFixture
 ```
 
-### Install (v1.0)
+### 📦 Install (v1.0)
 
 | Method | Notes |
 |--------|--------|
-| **GitHub Releases** | Signed + notarized DMG |
-| **Homebrew** | `brew install --cask tally` · `brew upgrade --cask tally` |
-| **From source** | `./scripts/build-app.sh` |
+| 🐙 **GitHub Releases** | Signed + notarized DMG |
+| 🍺 **Homebrew** | `brew install --cask tally` · `brew upgrade --cask tally` |
+| 🛠️ **From source** | `./scripts/build-app.sh` |
 
 | Script | Purpose |
 |--------|---------|
@@ -119,82 +119,82 @@ TALLY_LIVE_FM=1 swift test --filter liveCompleteWithRealisticFixture
 
 ---
 
-## Quick tour
+## 🎮 Quick tour
 
 1. **Menubar** — history, settings, manual log, sample/real check-in, export, morning brief
 2. **Check-in card** — pick a suggestion, edit, skip, or allow auto-draft
-3. **Settings** — General, Schedule, AI, Integrations (Harvest), About
+3. **Settings** — ⚙️ General · 🗓️ Schedule · 🤖 AI · 🔗 Integrations · ℹ️ About
 4. **Morning brief** — enable under Schedule
 
 ---
 
-## Architecture
+## 🏗️ Architecture
 
 ```
-Packages/TallyCore/
-  TallyKit/            domain types
-  TallyStore/          GRDB + Keychain
-  ContextObservers/    apps, Accessibility, calendar
-  SuggestionEngine/    LLM providers + prompts
-  Scheduler/           workday + check-in timing
-  ExportSinks/         Harvest mapping + sink protocol
-  TallyTesting/        fixtures & mocks
+📦 Packages/TallyCore/
+  🧩 TallyKit/            domain types
+  💾 TallyStore/          GRDB + Keychain
+  👀 ContextObservers/    apps, Accessibility, calendar
+  🧠 SuggestionEngine/    LLM providers + prompts
+  ⏰ Scheduler/           workday + check-in timing
+  📤 ExportSinks/         Harvest mapping + sink protocol
+  🧪 TallyTesting/        fixtures & mocks
 
-Apps/Tally/            menubar app
-  Orchestrator/        check-in, catch-up, brief
-  Notch/               cards & HUD
-  Integrations/        Harvest + CSV UI
+🍎 Apps/Tally/            menubar app
+  🎛️ Orchestrator/        check-in, catch-up, brief
+  🌙 Notch/               cards & HUD
+  🔗 Integrations/        Harvest + CSV UI
   …windows, history, wizard, menubar, state
 ```
 
-- **What’s built:** [as-built reconciliation](docs/superpowers/2026-05-21-tally-as-built.md)
-- **Product intent:** [design spec](docs/superpowers/specs/2026-05-06-tally-design.md)
-- **Plans:** [`docs/superpowers/plans/`](docs/superpowers/plans/)
+- 📘 **What’s built:** [as-built reconciliation](docs/superpowers/2026-05-21-tally-as-built.md)
+- 🎨 **Product intent:** [design spec](docs/superpowers/specs/2026-05-06-tally-design.md)
+- 🗺️ **Plans:** [`docs/superpowers/plans/`](docs/superpowers/plans/)
 
 When spec and code disagree, trust the as-built doc until the spec is revised.
 
 ---
 
-## Roadmap
+## 🗺️ Roadmap
 
 | Phase | Status |
 |-------|--------|
-| 1A–1D | Core app, scheduler, catch-up — done |
-| 2 | Harvest export — done |
-| 3A | Composable morning brief — done |
-| **Next** | Polish ([Phase 1E](docs/superpowers/plans/2026-05-28-tally-phase1e-finish-1b1d.md)): icon, help, perf |
-| **v1.0** | Notarized DMG on GitHub Releases + Homebrew Cask, privacy policy |
-| **Later** | Toggl, Clio, optional Mac App Store |
+| ✅ 1A–1D | Core app, scheduler, catch-up — done |
+| ✅ 2 | Harvest export — done |
+| ✅ 3A | Composable morning brief — done |
+| 👉 **Next** | Polish ([Phase 1E](docs/superpowers/plans/2026-05-28-tally-phase1e-finish-1b1d.md)): icon, help, perf |
+| 🚢 **v1.0** | Notarized DMG on GitHub Releases + Homebrew Cask, privacy policy |
+| 🔮 **Later** | Toggl, Clio, optional Mac App Store |
 
 ---
 
-## Contributing
+## 🤝 Contributing
 
 Issues and PRs are welcome.
 
-1. Read the [as-built](docs/superpowers/2026-05-21-tally-as-built.md) before large changes
-2. Keep module boundaries (`TallyKit` has no I/O; UI stays in `Apps/Tally`)
-3. Run `swift test` in both packages before opening a PR
-4. Don’t commit secrets (PATs, `.env`, signing certs)
-5. New export integrations should implement `TimeEntrySink`
+1. 📖 Read the [as-built](docs/superpowers/2026-05-21-tally-as-built.md) before large changes
+2. 🧩 Keep module boundaries (`TallyKit` has no I/O; UI stays in `Apps/Tally`)
+3. ✅ Run `swift test` in both packages before opening a PR
+4. 🔐 Don’t commit secrets (PATs, `.env`, signing certs)
+5. 🔌 New export integrations should implement `TimeEntrySink`
 
 Good starting points: Toggl/Clio sinks, empty-state copy, tests, Homebrew cask polish, docs.
 
 ---
 
-## Data locations
+## 🔐 Data locations
 
 | Item | Location |
 |------|----------|
-| Database | `~/Library/Application Support/Tally/tally.sqlite` |
-| Settings | UserDefaults |
-| API keys / Harvest PAT | Keychain |
-| Delete all data | Settings → About |
+| 🗄️ Database | `~/Library/Application Support/Tally/tally.sqlite` |
+| ⚙️ Settings | UserDefaults |
+| 🔑 API keys / Harvest PAT | Keychain |
+| 🧹 Delete all data | Settings → About |
 
 A full privacy policy will land under `docs/legal/` before the public v1 cut.
 
 ---
 
-## License
+## 📜 License
 
 [MIT](LICENSE) — Copyright © 2026 Justin Begley
