@@ -133,14 +133,19 @@ cd Packages/TallyCore
 TALLY_LIVE_FM=1 swift test --filter liveCompleteWithRealisticFixture
 ```
 
-### 📦 Distribution scripts
+### 📦 Install options (coming with v1.0)
+
+| How | What you get |
+|-----|----------------|
+| 🐙 **GitHub Releases** | Signed + notarized DMG — download when you want a new version |
+| 🍺 **Homebrew** | `brew install --cask tally` · `brew upgrade --cask tally` |
+| 🛠️ **From source** | `./scripts/build-app.sh` (you’re already doing this) |
 
 | Script | What it does |
 |--------|----------------|
 | `scripts/build-app.sh` | Builds `Apps/Tally/build/Tally.app` |
-| `scripts/dist.sh` | Sign + notarize + DMG (needs your Apple Developer env vars) |
-
-> ⚠️ Auto-update via Sparkle is still a stub — we’re wiring that in [Phase 1E](docs/superpowers/plans/2026-05-28-tally-phase1e-finish-1b1d.md). Hang tight!
+| `scripts/dist.sh` | Sign + notarize + DMG (needs Apple Developer env vars) |
+| `scripts/release.sh` | (v1) bump version → dist → GitHub Release |
 
 ---
 
@@ -196,8 +201,8 @@ Want the deep dive?
 | ✅ 1A–1D | Core app, scheduler, catch-up |
 | ✅ 2 | Harvest export |
 | ✅ 3A | Composable morning brief |
-| 👉 **Next** | Auto-updates (Sparkle), app icon, help, polish, perf pass |
-| 🚢 **v1.0** | Notarized DMG, appcast, privacy policy, public launch |
+| 👉 **Next** | App icon, help, polish, perf pass ([Phase 1E](docs/superpowers/plans/2026-05-28-tally-phase1e-finish-1b1d.md)) |
+| 🚢 **v1.0** | Notarized DMG on GitHub Releases + Homebrew Cask, privacy policy |
 | 🔮 **Later** | Toggl, Clio, maybe Mac App Store |
 
 ---
@@ -214,7 +219,7 @@ You don’t need to be a Swift wizard. Issues, copy tweaks, tests, docs, new sin
 4. 🔐 Never commit secrets (PATs, `.env`, certs)
 5. 🔌 New export integrations → implement `TimeEntrySink`
 
-**Fun starter ideas:** Toggl/Clio sinks · empty-state copy · more tests · Sparkle wiring · docs love
+**Fun starter ideas:** Toggl/Clio sinks · empty-state copy · more tests · Homebrew cask polish · docs love
 
 PRs welcome. Issues welcome. “I tried it and it was weird” reports *especially* welcome.
 

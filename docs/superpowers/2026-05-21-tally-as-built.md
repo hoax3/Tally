@@ -52,13 +52,14 @@ billy-ng/
 ## v1 release scope
 
 **In:** every row in the matrix below marked Done. v1 ships as **open source**
-(public repo + MIT LICENSE): a signed + notarized DMG (Sparkle for self-update)
-with **Harvest** as the only time-tracking export integration. CSV export remains
-as the no-credentials fallback.
+(public repo + MIT LICENSE): a signed + notarized DMG on **GitHub Releases**,
+plus a **Homebrew Cask** for install/upgrade. **Harvest** is the only
+time-tracking export integration; CSV remains the no-credentials fallback.
 
 **Out (post-v1):**
 - Toggl + Clio sinks (community PRs welcome; same `TimeEntrySink` surface)
 - Mac App Store distribution
+- Sparkle in-app auto-update (optional; not required — Brew + Releases cover updates)
 
 The `ExportSinks` package and `TimeEntrySink` protocol already exist (Phase 2),
 so adding additional sinks post-release is a contained surface — they don't
@@ -81,9 +82,10 @@ block v1.
 | Harvest export (sink protocol, mapping, auto-push, sync issues) | 2 | 2 ✅ | Done — tag `phase2-complete` |
 | CSV export | 1 debug (`CSVSink`) | — | Done (app `CSVExporter`, not a package module) |
 | Ollama / LM Studio providers | — | — | Done (not in original spec) |
-| Signed DMG + Sparkle | 1 | 1C Task 6 / 1D ✅ | `build-app.sh` + `scripts/dist.sh`; Sparkle stub only |
+| Signed DMG + GitHub Releases + Homebrew | 1 | 1C / 1D / v1 | `build-app.sh` + `dist.sh`; Homebrew Cask + `release.sh` in [v1 plan](plans/2026-05-28-tally-v1-release.md); Sparkle deferred |
 | Toggl / Clio | 3 | — | **Post-v1** — deferred; v1 ships with Harvest as the only integration |
-| Mac App Store | 3 | — | **Post-v1** — deferred; v1 ships as signed DMG + Sparkle |
+| Mac App Store | 3 | — | **Post-v1** — optional |
+| Sparkle in-app updates | 1 (spec) | — | **Deferred** — Releases + Brew instead |
 
 ---
 
@@ -239,8 +241,8 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 3. ~~Task 16 menubar badge~~ — shipped as part of 1D
 4. ~~Phase 2 Harvest~~ — [Phase 2 plan](plans/2026-05-21-tally-phase2-harvest-export.md) ✅ tagged `phase2-complete`
 5. ~~Phase 3A composable morning brief~~ — [Phase 3A plan](plans/2026-05-27-tally-phase3a-morning-brief.md) ✅ tagged `phase3a-morning-brief-complete`
-6. **Phase 1E — close 1B/1D debt** ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md)) — real Sparkle integration, app icon, About/menubar update wiring, first-run + empty-state polish, "How Tally works" intro, Settings tooltips, perf audit, manual UI checklist closeout. **Only gate left before v1.**
-7. **v1 release** ([plan](plans/2026-05-28-tally-v1-release.md)) — depends on 1E; public README + MIT LICENSE (done), opt-in Sentry, privacy policy, `dist.sh` / `appcast/` / `release.sh`, cut + tag `v1.0.0`
+6. **Phase 1E — close 1B/1D debt** ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md)) — About → GitHub Releases (no Sparkle), app icon, first-run + empty-state polish, "How Tally works", tooltips, perf audit, manual checklist. **Only gate left before v1.**
+7. **v1 release** ([plan](plans/2026-05-28-tally-v1-release.md)) — depends on 1E; notarized DMG on GitHub Releases, Homebrew Cask, privacy policy, optional Sentry, `release.sh`, cut `v1.0.0`
 8. _Post-v1:_ Toggl + Clio sinks (community / `TimeEntrySink`)
 9. _Post-v1:_ Mac App Store distribution prep (optional)
 
@@ -264,3 +266,4 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-28 | First-cut v1 release-readiness plan written, then split (next row) after recognizing most of it was 1B/1D debt, not new work |
 | 2026-05-28 | **Plan split:** Phase 1E = close 1B/1D foundational debt ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md)). v1 release ([plan](plans/2026-05-28-tally-v1-release.md)) = Sentry, privacy policy, dist/appcast/release.sh, cut v1.0.0. 1E gates v1 |
 | 2026-07-31 | **MIT LICENSE** + root `README.md` (friendly landing). Open source project. |
+| 2026-07-31 | **Distribution locked:** GitHub Releases + Homebrew Cask (not Sparkle). Phase 1E + v1 plans rewritten; Sparkle deferred post-v1. |
