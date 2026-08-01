@@ -64,6 +64,7 @@ struct IntegrationsTab: View {
 
             if isConnected {
                 Toggle("Auto-push on confirm", isOn: $settings.settings.harvestAutoPushEnabled)
+                    .help("Send confirmed check-ins to Harvest automatically using your default project/task and mapping rules.")
                 Text("When enabled, confirming a check-in immediately queues a Harvest export using mapping rules below.")
                     .font(.caption)
                     .foregroundStyle(Palette.bodyDim)
@@ -147,10 +148,10 @@ struct IntegrationsTab: View {
     }
 
     private var comingSoonSection: some View {
-        Section("Coming after v1") {
-            Label("Toggl Track", systemImage: "clock.badge.questionmark")
+        Section("More integrations") {
+            Label("Toggl Track — coming later", systemImage: "clock.badge.questionmark")
                 .foregroundStyle(Palette.bodyDim)
-            Label("Clio", systemImage: "clock.badge.questionmark")
+            Label("Clio — coming later", systemImage: "clock.badge.questionmark")
                 .foregroundStyle(Palette.bodyDim)
         }
     }

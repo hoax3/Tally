@@ -34,6 +34,7 @@ struct AITab: View {
                     Text("None (free-text only)").tag(AppSettings.Provider.none)
                 }
                 .pickerStyle(.radioGroup)
+                .help("Who writes check-in suggestions. Local options never send prompts off your Mac.")
                 if showsFoundationModelsStatus, let availability = foundationModelsAvailability {
                     Text(Self.foundationModelsStatusMessage(availability))
                         .font(.caption)

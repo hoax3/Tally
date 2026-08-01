@@ -7,16 +7,19 @@ struct GeneralTab: View {
         Form {
             Section {
                 Toggle("Launch at login", isOn: $settings.settings.launchAtLogin)
+                    .help("Start Tally automatically when you log in to your Mac.")
                     .onChange(of: settings.settings.launchAtLogin) { _, enabled in
                         LoginItemService.setEnabled(enabled)
                     }
                 Toggle("Show menubar icon", isOn: $settings.settings.showMenubarIcon)
+                    .help("Hide the menubar icon if you prefer to reopen Tally from Finder. Check-ins still fire.")
                 if settings.settings.showMenubarIcon {
                     Picker("Icon style", selection: $settings.settings.menubarIconStyle) {
                         Text("Tally (B)").tag(AppSettings.MenubarIconStyle.tally)
                         Text("Clock").tag(AppSettings.MenubarIconStyle.clock)
                         Text("Dot").tag(AppSettings.MenubarIconStyle.dot)
                     }
+                    .help("Appearance of the menubar status item.")
                 }
             }
             Section("Audio") {

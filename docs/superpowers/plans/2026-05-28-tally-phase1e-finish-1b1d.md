@@ -55,17 +55,17 @@ Phase 1E **gates** [the v1 release plan](2026-05-28-tally-v1-release.md) (notari
 
 ### Task 3: First-run wizard + empty-state copy
 
-- [ ] Clean profile walkthrough of the wizard (welcome → permissions → provider → workday)
-- [ ] Empty History / notch / AI states have friendly copy (no TODOs / phase jargon)
-- [ ] `rg -i "TODO|placeholder|stub|phase ?\d" Apps/Tally/Sources/Tally` — fix user-visible hits
-- [ ] Commit polish
+- [x] Clean profile walkthrough of the wizard (welcome → permissions → provider → workday)
+- [x] Empty History / notch / AI states have friendly copy (no TODOs / phase jargon)
+- [x] `rg -i "TODO|placeholder|stub|phase ?\d" Apps/Tally/Sources/Tally` — fix user-visible hits
+- [x] Commit polish
 
 ### Task 4: “How Tally works” + Settings tooltips
 
-- [ ] Add `Help/HowTallyWorksView.swift` (what it does / what it sees / where data lives / how to turn things off)
-- [ ] Link from About + final wizard step
-- [ ] `.help(...)` on key General / Schedule / AI / Integrations controls
-- [ ] Build + commit
+- [x] Add `Help/HowTallyWorksView.swift` (what it does / what it sees / where data lives / how to turn things off)
+- [x] Link from About + final wizard step
+- [x] `.help(...)` on key General / Schedule / AI / Integrations controls
+- [x] Build + commit
 
 ---
 

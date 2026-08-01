@@ -3,6 +3,7 @@ import AppKit
 
 struct AboutTab: View {
     @State private var statusMessage: String?
+    @State private var showHowItWorks = false
 
     private var versionString: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
@@ -14,6 +15,7 @@ struct AboutTab: View {
         Form {
             Section("Tally") {
                 LabeledContent("Version", value: versionString)
+                Button("How Tally works…") { showHowItWorks = true }
                 Button("View releases on GitHub…") { UpdaterController.checkForUpdates() }
                 Button("View on GitHub") { UpdaterController.openRepository() }
             }
@@ -31,6 +33,9 @@ struct AboutTab: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background(Palette.background)
+        .sheet(isPresented: $showHowItWorks) {
+            HowTallyWorksView()
+        }
     }
 
     private func exportData() {

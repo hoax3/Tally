@@ -38,6 +38,7 @@ struct ScheduleTab: View {
                     Text("Every 30 minutes").tag(AppSettings.CheckInCadence.every30Min)
                     Text("Custom interval").tag(AppSettings.CheckInCadence.custom)
                 }
+                .help("How often Tally asks what you were doing during the workday.")
                 if settings.settings.checkInCadence == .custom {
                     Stepper(
                         "Every \(settings.settings.customIntervalMinutes) minutes",
@@ -51,6 +52,7 @@ struct ScheduleTab: View {
                     Text("Auto-draft").tag(AppSettings.CatchupPolicy.autoDraft)
                     Text("Skip").tag(AppSettings.CatchupPolicy.skip)
                 }
+                .help("What to do when your Mac was asleep and hours were missed.")
             }
             Section("Quiet windows") {
                 ForEach($settings.settings.quietWindows) { $window in
@@ -64,6 +66,7 @@ struct ScheduleTab: View {
                         .init(start: .init(hour: 15, minute: 0), end: .init(hour: 16, minute: 0))
                     )
                 }
+                .help("Blocks of time where check-ins never fire (meetings, focus blocks, etc.).")
                 .disabled(settings.settings.quietWindows.count >= 5)
                 if !settings.settings.quietWindows.isEmpty {
                     Button("Clear all quiet windows", role: .destructive) {

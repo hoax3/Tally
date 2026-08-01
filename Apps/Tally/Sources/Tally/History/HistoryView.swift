@@ -66,7 +66,9 @@ struct HistoryView: View {
     private var entriesList: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if mode == .today {
+                if viewModel.entries.isEmpty {
+                    emptyState
+                } else if mode == .today {
                     ForEach(viewModel.entries) { entry in
                         row(for: entry)
                         Divider().background(Palette.hairline)
@@ -82,6 +84,20 @@ struct HistoryView: View {
                 }
             }
         }
+    }
+
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(mode == .today ? "No entries yet today" : "No entries this week")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.body)
+            Text("When a check-in fires — or you log an hour from the menubar — it’ll show up here.")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.bodyDim)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func dayHeader(_ group: HistoryViewModel.DayGroup) -> some View {

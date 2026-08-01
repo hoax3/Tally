@@ -50,6 +50,8 @@ struct FirstRunWizard: View {
 }
 
 struct DoneStep: View {
+    @State private var showHowItWorks = false
+
     var body: some View {
         VStack(spacing: 12) {
             Text("You're set.")
@@ -58,6 +60,8 @@ struct DoneStep: View {
             Text("Your next check-in fires at the top of the hour during your workday.")
                 .foregroundStyle(Palette.bodyDim)
                 .multilineTextAlignment(.center)
+            Button("How Tally works…") { showHowItWorks = true }
+                .buttonStyle(.link)
             Divider().padding(.horizontal, 40)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Optional next steps")
@@ -74,5 +78,8 @@ struct DoneStep: View {
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: $showHowItWorks) {
+            HowTallyWorksView()
+        }
     }
 }
