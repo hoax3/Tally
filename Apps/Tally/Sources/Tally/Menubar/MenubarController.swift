@@ -124,6 +124,10 @@ final class MenubarController: NSObject {
         wizardItem.target = self
         menu.addItem(wizardItem)
 
+        let releasesItem = NSMenuItem(title: "View releases…", action: #selector(viewReleases), keyEquivalent: "")
+        releasesItem.target = self
+        menu.addItem(releasesItem)
+
         menu.addItem(NSMenuItem.separator())
 
         menu.addItem(
@@ -141,4 +145,5 @@ final class MenubarController: NSObject {
     @objc private func exportCSV() { onExportToCSV?() }
     @objc private func triggerBrief() { onTriggerMorningBrief?() }
     @objc private func runWizard() { onRunSetupWizard?() }
+    @objc private func viewReleases() { UpdaterController.checkForUpdates() }
 }

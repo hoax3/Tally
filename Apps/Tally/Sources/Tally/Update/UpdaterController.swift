@@ -1,22 +1,17 @@
 import AppKit
 import Foundation
 
-/// Sparkle integration placeholder. See Update/README.md for wiring steps.
+/// Opens the public GitHub Releases page. v1 does not use Sparkle —
+/// updates come from Releases downloads or `brew upgrade --cask tally`.
 enum UpdaterController {
+    static let releasesURL = URL(string: "https://github.com/hoax3/Tally/releases")!
+    static let repoURL = URL(string: "https://github.com/hoax3/Tally")!
+
     static func checkForUpdates() {
-        let alert = NSAlert()
-        alert.messageText = "Updates not configured"
-        alert.informativeText = "Sparkle is not linked yet. Follow Apps/Tally/Sources/Tally/Update/README.md to enable automatic updates."
-        alert.addButton(withTitle: "OK")
-        alert.runModal()
+        NSWorkspace.shared.open(releasesURL)
+    }
+
+    static func openRepository() {
+        NSWorkspace.shared.open(repoURL)
     }
 }
-
-// When Sparkle is added:
-// import Sparkle
-// final class UpdaterController: NSObject {
-//     private let updater = SPUStandardUpdaterController(
-//         startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil
-//     )
-//     func checkForUpdates() { updater.checkForUpdates(nil) }
-// }

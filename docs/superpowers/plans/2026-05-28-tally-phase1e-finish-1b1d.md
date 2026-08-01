@@ -21,7 +21,7 @@ Phase 1E **gates** [the v1 release plan](2026-05-28-tally-v1-release.md) (notari
 - Crash reporting (Sentry) — v1 plan
 - Privacy policy, Homebrew Cask, `release.sh` — v1 plan
 
-**External STOP:** App icon asset (Task 2).
+**External STOP:** App icon asset (Task 2) — ✅ shipped (`AppIcon.icns` from Tallyv2).
 
 ---
 
@@ -35,41 +35,10 @@ Phase 1E **gates** [the v1 release plan](2026-05-28-tally-v1-release.md) (notari
 - Modify: `Apps/Tally/Sources/Tally/Windows/AboutTab.swift`
 - Modify (optional): `Apps/Tally/Sources/Tally/Menubar/MenubarController.swift`
 
-- [ ] **Step 1: Replace the stub**
-
-`UpdaterController` opens the repo’s Releases page (and mentions Homebrew in the alert/copy):
-
-```swift
-import AppKit
-
-enum UpdaterController {
-    /// Public releases page.
-    static let releasesURL = URL(string: "https://github.com/hoax3/Tally/releases")!
-
-    static func checkForUpdates() {
-        NSWorkspace.shared.open(releasesURL)
-    }
-}
-```
-
-About button label can stay “Check for updates…” or become “View releases on GitHub…”. Prefer the latter if it reduces confusion with in-app auto-update.
-
-- [ ] **Step 2: Update `Update/README.md`**
-
-Document: distribution = GitHub Releases + `brew upgrade --cask tally` (once the cask lands). Sparkle is intentionally not used for v1.
-
-- [ ] **Step 3: Wire About (and optional menubar item)**
-
-Call `UpdaterController.checkForUpdates()` from About. Optional: menubar “View releases…”.
-
-- [ ] **Step 4: Build + commit**
-
-```bash
-cd Apps/Tally && swift build 2>&1 | tail -5
-git add Apps/Tally/Sources/Tally/Update Apps/Tally/Sources/Tally/Windows/AboutTab.swift \
-        Apps/Tally/Sources/Tally/Menubar/MenubarController.swift
-git commit -m "feat(tally): Check for updates opens GitHub Releases (no Sparkle)"
-```
+- [x] **Step 1: Replace the stub**
+- [x] **Step 2: Update `Update/README.md`**
+- [x] **Step 3: Wire About (and optional menubar item)**
+- [x] **Step 4: Build + commit**
 
 ---
 
@@ -79,10 +48,10 @@ git commit -m "feat(tally): Check for updates opens GitHub Releases (no Sparkle)
 
 **Files:** `Apps/Tally/Sources/Tally/Resources/AppIcon.icns` + `Info.plist` `CFBundleIconFile`
 
-- [ ] **Step 1:** Check if `AppIcon.icns` exists
-- [ ] **Step 2:** **STOP** if missing — ask for a designed icon or generate an interim `T` glyph via `iconutil`
-- [ ] **Step 3:** `./scripts/build-app.sh debug --open` — Dock / Cmd-Tab shows the icon
-- [ ] **Step 4:** Commit
+- [x] **Step 1:** Check if `AppIcon.icns` exists
+- [x] **Step 2:** **STOP** if missing — ask for a designed icon or generate an interim `T` glyph via `iconutil`
+- [x] **Step 3:** `./scripts/build-app.sh debug --open` — Dock / Cmd-Tab shows the icon
+- [x] **Step 4:** Commit
 
 ### Task 3: First-run wizard + empty-state copy
 

@@ -14,8 +14,8 @@ struct AboutTab: View {
         Form {
             Section("Tally") {
                 LabeledContent("Version", value: versionString)
-                Button("Check for updates") { UpdaterController.checkForUpdates() }
-                Button("View on GitHub") { openGitHub() }
+                Button("View releases on GitHub…") { UpdaterController.checkForUpdates() }
+                Button("View on GitHub") { UpdaterController.openRepository() }
             }
             Section("Data") {
                 Button("Reveal data folder in Finder") { DataAdministration.revealInFinder() }
@@ -31,12 +31,6 @@ struct AboutTab: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background(Palette.background)
-    }
-
-    private func openGitHub() {
-        if let url = URL(string: "https://github.com/hoax3/Tally") {
-            NSWorkspace.shared.open(url)
-        }
     }
 
     private func exportData() {
