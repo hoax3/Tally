@@ -51,14 +51,16 @@ billy-ng/
 
 ## v1 release scope
 
-**In:** every row in the matrix below marked Done. v1 ships as a signed +
-notarized DMG (Sparkle for self-update) with **Harvest** as the only
-billing-platform integration. CSV export remains as the no-credentials
-fallback.
+**In:** every row in the matrix below marked Done. v1 ships as **open source**
+(public repo + LICENSE): a signed + notarized DMG (Sparkle for self-update)
+with **Harvest** as the only billing-platform integration. CSV export remains
+as the no-credentials fallback. **All features are free** — no Pro tier, no
+license keys, no payment processor.
 
 **Out (post-v1):**
-- Toggl + Clio sinks
+- Toggl + Clio sinks (community PRs welcome; same `TimeEntrySink` surface)
 - Mac App Store distribution
+- ~~Freemium / paid Pro~~ — cancelled 2026-07-31; see superseded [Phase 1F](plans/2026-05-28-tally-phase1f-pricing.md)
 
 The `ExportSinks` package and `TimeEntrySink` protocol already exist (Phase 2),
 so adding additional sinks post-release is a contained surface — they don't
@@ -239,11 +241,11 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 3. ~~Task 16 menubar badge~~ — shipped as part of 1D
 4. ~~Phase 2 Harvest~~ — [Phase 2 plan](plans/2026-05-21-tally-phase2-harvest-export.md) ✅ tagged `phase2-complete`
 5. ~~Phase 3A composable morning brief~~ — [Phase 3A plan](plans/2026-05-27-tally-phase3a-morning-brief.md) ✅ tagged `phase3a-morning-brief-complete`
-6. **Phase 1E — close 1B/1D debt** ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md)) — real Sparkle integration, app icon, About/menubar update wiring, first-run + empty-state polish, "How Tally works" intro, Settings tooltips, perf audit, manual UI checklist closeout. Runs concurrently with 1F.
-7. **Phase 1F — pricing infrastructure** ([plan](plans/2026-05-28-tally-phase1f-pricing.md)) — Free/Pro tier (auto-push integrations + morning-brief focus gated to Pro), 14-day no-card trial, license activation, payment processor (Polar.sh recommended; STOP), pricing page, privacy-policy billing addition. Runs concurrently with 1E.
-8. **v1 release** ([plan](plans/2026-05-28-tally-v1-release.md)) — depends on **both 1E and 1F**; adds opt-in Sentry crash reporting, privacy policy, public README + LICENSE, `dist.sh` extensions, `appcast/`, `release.sh`, cut + tag `v1.0.0`
-9. _Post-v1:_ Toggl + Clio sinks (drop into the existing `TimeEntrySink` protocol + the Pro tier gates already in 1F)
-10. _Post-v1:_ Mac App Store distribution prep
+6. **Phase 1E — close 1B/1D debt** ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md)) — real Sparkle integration, app icon, About/menubar update wiring, first-run + empty-state polish, "How Tally works" intro, Settings tooltips, perf audit, manual UI checklist closeout. **Only gate left before v1.**
+7. ~~Phase 1F — pricing~~ — [plan](plans/2026-05-28-tally-phase1f-pricing.md) **SUPERSEDED** (open source; no freemium)
+8. **v1 release (open source)** ([plan](plans/2026-05-28-tally-v1-release.md)) — depends on **1E only**; LICENSE + public README, opt-in Sentry, privacy policy, `dist.sh` / `appcast/` / `release.sh`, cut + tag `v1.0.0`
+9. _Post-v1:_ Toggl + Clio sinks (community / `TimeEntrySink`)
+10. _Post-v1:_ Mac App Store distribution prep (optional)
 
 ---
 
@@ -264,4 +266,5 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-28 | **v1 scope decision:** Harvest is the only integration in v1. Toggl + Clio deferred to post-release (drop into existing `TimeEntrySink`). MAS also post-release. IntegrationsTab "Coming in Phase 3" heading retitled to "Coming after v1". Next planning artifact is a v1 release-readiness plan (Sparkle + notarization + polish) — not a Phase 3B plan |
 | 2026-05-28 | First-cut v1 release-readiness plan written, then split (next row) after recognizing most of it was 1B/1D debt, not new work |
 | 2026-05-28 | **Plan split:** Phase 1E = close 1B/1D foundational debt ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md) — real Sparkle, app icon, About wiring, first-run polish, "How Tally works" intro, Settings tooltips, perf audit). v1 release ([plan](plans/2026-05-28-tally-v1-release.md)) = genuinely new release-time work (opt-in Sentry, privacy policy, public README + LICENSE, dist/appcast/release.sh, cut v1.0.0). 1E gates v1 |
-| 2026-05-28 | **Pricing decision:** v1 ships freemium with a Pro tier. Free forever = manual export + local/cloud LLMs + history + brief (agenda + yesterday); Pro = auto-push integrations + brief focus block + future Pro features. 14-day no-card trial. Subscription + lifetime alternative; specific price points and payment processor (Polar.sh recommended) deferred as STOP gates in [Phase 1F plan](plans/2026-05-28-tally-phase1f-pricing.md). 1E and 1F run concurrently; both gate v1 release |
+| 2026-05-28 | **Pricing decision (later reversed):** freemium Pro tier planned in [Phase 1F](plans/2026-05-28-tally-phase1f-pricing.md). Never implemented. |
+| 2026-07-31 | **Open source pivot:** Phase 1F superseded. No Pro tier / licenses / payment processor. v1 = public repo + LICENSE + free DMG + Sparkle. Only remaining gate is Phase 1E, then [v1 release](plans/2026-05-28-tally-v1-release.md). LICENSE choice still STOP (MIT recommended). |

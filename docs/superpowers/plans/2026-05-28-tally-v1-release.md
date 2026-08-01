@@ -1,24 +1,27 @@
 # Tally v1.0.0 — Release Implementation Plan
 
-> **For agentic workers:** Tasks use checkbox (`- [ ]`) syntax for tracking. Each task is self-contained. STOP markers indicate external decisions (Sentry DSN, GitHub repo URL, signing certs) that an agent must ask the human about. This plan **depends on Phase 1E** ([phase1e-finish-1b1d](2026-05-28-tally-phase1e-finish-1b1d.md)) being complete — do not start until `phase1e-complete` is tagged.
+> **For agentic workers:** Tasks use checkbox (`- [ ]`) syntax for tracking. Each task is self-contained. STOP markers indicate external decisions (license choice, Sentry DSN, GitHub repo URL, signing certs) that an agent must ask the human about. This plan **depends on Phase 1E** ([phase1e-finish-1b1d](2026-05-28-tally-phase1e-finish-1b1d.md)) being complete — do not start until `phase1e-complete` is tagged. **Does not depend on Phase 1F** (pricing cancelled; open source).
 
-**Goal:** Cut Tally v1.0.0 to the public as a signed + notarized + Sparkle-updatable DMG. After this plan completes, `./scripts/release.sh 1.0.0` produces a downloadable DMG, updates the in-repo appcast, creates a GitHub Release, and existing installs pick up future releases automatically.
+**Goal:** Cut Tally v1.0.0 as an **open-source** Mac menubar app: public repo, LICENSE, signed + notarized + Sparkle-updatable DMG on GitHub Releases. After this plan completes, `./scripts/release.sh 1.0.0` produces a downloadable DMG, updates the in-repo appcast, creates a GitHub Release, and existing installs pick up future releases automatically. Source builds via `./scripts/build-app.sh` for contributors.
 
-**Architecture:** Sparkle 2 (wired in 1E) reads `appcast/appcast.xml` from `raw.githubusercontent.com/OWNER/REPO/main/appcast/appcast.xml`. DMG assets attach to GitHub Releases. Crash telemetry via Sentry Cocoa SDK (opt-in; falls silent if no DSN is configured). Privacy policy doc is in-repo and linked from the in-app Privacy Panel.
+**Architecture:** Sparkle 2 (wired in 1E) reads `appcast/appcast.xml` from `raw.githubusercontent.com/OWNER/REPO/main/appcast/appcast.xml`. DMG assets attach to GitHub Releases. Crash telemetry via Sentry Cocoa SDK (opt-in; falls silent if no DSN is configured). Privacy policy doc is in-repo and linked from the in-app Privacy Panel. **No freemium, no license keys, no payment processor.**
 
 **Tech stack:** Swift 6, Sparkle 2.x (1E), Sentry Cocoa SDK 8.x, `notarytool` / `codesign` / `stapler`, GitHub Releases.
 
 **Scope decisions (locked):**
-- Harvest is the only billing integration. Toggl + Clio post-v1.
-- Mac App Store post-v1. We ship signed + notarized DMG only.
+- **Open source** — all features free; Phase 1F pricing plan is superseded.
+- Harvest is the only billing integration in v1. Toggl + Clio post-v1 (also free / community PRs welcome).
+- Mac App Store post-v1 (optional). We ship signed + notarized DMG + source.
 - Sentry is **opt-in** at first launch (privacy panel exposes the toggle).
 - Privacy policy doc lives in-repo as Markdown — no third-party legal site for v1.
+- **LICENSE** — STOP: human picks (MIT recommended for a Swift utility; Apache-2.0 also fine). No LICENSE = not shippable as OSS.
 
 **External prerequisites (block plan execution):**
 - Phase 1E complete (Sparkle wired, EdDSA pubkey in Info.plist, app icon present)
 - Apple Developer Program membership ($99/yr) + Developer ID Application certificate in login Keychain
 - App-specific password at appleid.apple.com
-- Sentry account + DSN (Task 1 STOP)
+- LICENSE choice (Task 3 STOP)
+- Sentry account + DSN (Task 1 STOP — optional for OSS; can ship with empty DSN)
 - Public GitHub repo URL confirmed (Task 4 / Task 6 STOP)
 - `gh` CLI installed + authenticated
 
@@ -727,5 +730,5 @@ Tasks 1, 2, 3 are independent and can be parallelized.
 - Mac App Store (post-v1)
 - "What's new" panel on auto-update (post-v1; Sparkle supports it, polish it later)
 - Localization (English-only acceptable for v1)
-- Marketing site / pricing page / billing (separate GTM work)
+- Marketing site / paid freemium (cancelled — open source)
 - A help-docs website (the in-app "How Tally works" + the public privacy policy cover this for v1)

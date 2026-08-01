@@ -1,10 +1,14 @@
 # Tally Phase 1F — Pricing Infrastructure
 
+> **SUPERSEDED (2026-07-31):** Pricing / freemium is cancelled. Tally ships as **open source** — every feature free, no Pro tier, no license keys, no payment processor. Do **not** execute this plan. See [as-built](../2026-05-21-tally-as-built.md) and [v1 release plan](2026-05-28-tally-v1-release.md). Kept for history only.
+
+---
+
 > **For agentic workers:** Tasks use checkbox (`- [ ]`) syntax for tracking. STOP markers indicate decisions the human must make before proceeding: price points (`$XX`/yr, `$YY` lifetime), payment processor (Polar / Paddle / Gumroad / Stripe), and final pricing-page copy. **Do not invent values for these.**
 
-**Goal:** Add Free / Pro tier infrastructure so Tally v1 can ship with monetization in place. The free tier (forever, no signup) preserves Tally's full local-only utility. The Pro tier (subscription `$XX/yr` or `$YY` lifetime, both TBD) unlocks integration auto-push and the morning brief's AI focus block. A 14-day no-card Pro trial activates on first launch so new users experience the full product before deciding.
+**Goal:** ~~Add Free / Pro tier infrastructure so Tally v1 can ship with monetization in place.~~ **Cancelled — open source instead.**
 
-**Phase 1F runs concurrently with Phase 1E.** Both gate the [v1 release plan](2026-05-28-tally-v1-release.md). 1E closes engineering debt; 1F adds the pricing surface. They touch different files and can be developed in separate sessions.
+**Phase 1F runs concurrently with Phase 1E.** ~~Both gate the [v1 release plan](2026-05-28-tally-v1-release.md).~~ **No longer gates anything.**
 
 **Tech stack:** Swift 6, SwiftUI, `Keychain Services` (license storage), Sparkle (already in 1E — used to ship Pro-only feature updates), a payment processor (TBD).
 
