@@ -377,13 +377,9 @@ Target sections:
 6. **Status** — v1.0.0 ships with Harvest; Toggl + Clio post-v1
 7. **Build from source** — `./scripts/build-app.sh debug --open`
 8. **Contributing** — issues welcome; PRs welcome with caveats (this is a small project)
-9. **License** — pick one and add to the repo (`LICENSE` file)
+9. **License** — MIT (done — root `LICENSE`)
 
-- [ ] **Step 3: License decision**
-
-**STOP**: confirm with the human:
-- MIT? Apache 2.0? Custom? Closed-source?
-- Add `LICENSE` file at repo root with the chosen license.
+- [x] **Step 3: License decision** — MIT locked; `LICENSE` at repo root (Copyright 2026 Justin Begley)
 
 - [ ] **Step 4: Take the screenshot**
 
