@@ -43,8 +43,8 @@ Phase 1E **gates** [the v1 release plan](2026-05-28-tally-v1-release.md) (notari
 import AppKit
 
 enum UpdaterController {
-    /// Public releases page — STOP: set real OWNER/REPO when the repo is public.
-    static let releasesURL = URL(string: "https://github.com/OWNER/REPO/releases")!
+    /// Public releases page.
+    static let releasesURL = URL(string: "https://github.com/hoax3/Tally/releases")!
 
     static func checkForUpdates() {
         NSWorkspace.shared.open(releasesURL)

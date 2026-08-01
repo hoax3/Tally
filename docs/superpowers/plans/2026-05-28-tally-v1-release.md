@@ -66,7 +66,7 @@ Skip entirely if you don’t want crash reporting yet — empty DSN = no-op is f
 
 Root README already exists. Finish v1 polish:
 
-- [ ] Real clone URL + Releases URL (no `OWNER/REPO` placeholders)
+- [x] Real clone URL + Releases URL (`hoax3/Tally`)
 - [ ] Install via Homebrew (once cask name is known)
 - [ ] Screenshot under `docs/images/`
 - [ ] Commit
@@ -121,10 +121,10 @@ cask "tally" do
   version "1.0.0"
   sha256 "REPLACE_AFTER_FIRST_RELEASE" # shasum -a 256 Tally-1.0.0.dmg
 
-  url "https://github.com/OWNER/REPO/releases/download/v#{version}/Tally-#{version}.dmg"
+  url "https://github.com/hoax3/Tally/releases/download/v#{version}/Tally-#{version}.dmg"
   name "Tally"
   desc "Hourly time capture for billable work"
-  homepage "https://github.com/OWNER/REPO"
+  homepage "https://github.com/hoax3/Tally"
 
   depends_on macos: ">= :tahoe" # macOS 26
 

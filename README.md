@@ -75,8 +75,8 @@ Local-first by default.
 ## 🛠️ Build from source
 
 ```bash
-git clone <this-repo-url>
-cd billy-ng
+git clone https://github.com/hoax3/Tally.git
+cd Tally
 
 ./scripts/build-app.sh debug --open
 ```

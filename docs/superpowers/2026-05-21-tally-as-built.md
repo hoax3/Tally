@@ -19,7 +19,7 @@ When spec and as-built disagree, **treat as-built as implementation truth** unti
 ## Repository layout (actual)
 
 ```
-billy-ng/
+Tally/
 ├── Packages/TallyCore/          # SwiftPM — shared libraries
 │   ├── TallyKit/                # Domain types + Clock
 │   ├── TallyStore/              # GRDB, migrations, repositories, KeychainStore
@@ -144,7 +144,7 @@ Track these when revising the design spec or writing Phase 2 plans.
 | Context persistence | Ring buffer + SQLite `context_snapshots`, 7-day prune | Ring buffer in memory only; table exists, **not wired in app** | Phase 1D: wire observer → repo + daily prune |
 | `projects` cache table | Per sink, refreshed on activation | Not implemented | Phase 2 with Harvest project list (today: live API fetch, no DB cache) |
 | Distribution | `dist.sh` + Sparkle | `build-app.sh` dev bundle | Phase 1D / release plan |
-| Codename | `billy-ng` repo | Product UI “Tally” | Unchanged |
+| Codename | formerly `billy-ng` | Repo folder + product name **Tally** | Folder renamed 2026-07-31 |
 
 ---
 
@@ -267,3 +267,4 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-28 | **Plan split:** Phase 1E = close 1B/1D foundational debt ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md)). v1 release ([plan](plans/2026-05-28-tally-v1-release.md)) = Sentry, privacy policy, dist/appcast/release.sh, cut v1.0.0. 1E gates v1 |
 | 2026-07-31 | **MIT LICENSE** + root `README.md` (friendly landing). Open source project. |
 | 2026-07-31 | **Distribution locked:** GitHub Releases + Homebrew Cask (not Sparkle). Phase 1E + v1 plans rewritten; Sparkle deferred post-v1. |
+| 2026-07-31 | Repo folder renamed `billy-ng` → `Tally`; docs/About/README/fixture strings updated. |

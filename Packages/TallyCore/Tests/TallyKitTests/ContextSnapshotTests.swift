@@ -9,11 +9,11 @@ struct ContextSnapshotTests {
         let snap = ContextSnapshot(
             capturedAt: Date(timeIntervalSince1970: 1_700_000_000),
             frontApp: "Xcode",
-            windowTitle: "TimeEntry.swift — billy-ng",
+            windowTitle: "TimeEntry.swift — Tally",
             calendarEventID: "evt-42"
         )
         #expect(snap.frontApp == "Xcode")
-        #expect(snap.windowTitle == "TimeEntry.swift — billy-ng")
+        #expect(snap.windowTitle == "TimeEntry.swift — Tally")
         #expect(snap.calendarEventID == "evt-42")
     }
 

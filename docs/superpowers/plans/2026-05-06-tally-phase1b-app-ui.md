@@ -23,7 +23,7 @@
 ## File Structure
 
 ```
-billy-ng/
+Tally/
 ├── Apps/
 │   └── Tally/
 │       ├── Package.swift

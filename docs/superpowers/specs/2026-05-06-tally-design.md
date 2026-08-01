@@ -1,7 +1,7 @@
 # Tally — Design Spec
 
 - **Date:** 2026-05-06
-- **Codename in repo:** `billy-ng` (renaming deferred)
+- **Repository:** `Tally` (formerly codenamed `billy-ng`)
 - **Product name:** Tally
 - **Status:** Draft for implementation
 - **As-built (implementation truth):** [2026-05-21-tally-as-built.md](../2026-05-21-tally-as-built.md) — reconcile spec vs repo before planning new work
@@ -124,7 +124,7 @@ struct TimeEntry {
 struct ContextSnapshot {        // ring-buffered, ~one per minute
   let capturedAt: Date
   let frontApp: String          // "Xcode", "Slack", "Safari"
-  let windowTitle: String?      // "TimeEntry.swift — billy-ng", nil if Accessibility denied
+  let windowTitle: String?      // "TimeEntry.swift — Tally", nil if Accessibility denied
   let calendarEventID: String?  // EventKit identifier overlapping this minute
 }
 
