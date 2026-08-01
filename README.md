@@ -44,10 +44,6 @@ No reconstructing your day from Slack archaeology at 5pm. No guilt. Just a gentl
 
 ## ✨ What Tally does
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
 ### 🔔 Hourly check-in
 - Pops at the top of your hour (hourly / 30‑min / custom)
 - Notch card on MacBooks · HUD pill everywhere else
@@ -57,20 +53,12 @@ No reconstructing your day from Slack archaeology at 5pm. No guilt. Just a gentl
 - Soft auto-draft if you ignore it
 - Catch-up after sleep for missed hours
 
-</td>
-<td width="50%" valign="top">
-
 ### 📅 Schedule & history
 - Edit today’s entries anytime
 - Lunch + quiet windows = peace
 - Launch at login
 - Missed-hour & sync badges on the menubar icon
 - First-run wizard that doesn’t hate you
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
 
 ### ☀️ Morning brief
 Wake up to a composable little summary:
@@ -80,17 +68,10 @@ Wake up to a composable little summary:
 
 Toggle each block in **Settings → Schedule**. Build the brief *you* want.
 
-</td>
-<td width="50%" valign="top">
-
 ### 🚀 Export
 - 🌾 **Harvest** — connect with a PAT, map projects/tasks, auto-push if you like
 - 📄 **CSV** — no account needed
 - 🔜 Toggl & Clio — post-v1 (PRs very welcome!)
-
-</td>
-</tr>
-</table>
 
 ---
 
@@ -165,15 +146,15 @@ TALLY_LIVE_FM=1 swift test --filter liveCompleteWithRealisticFixture
 
 ## 🎮 Quick tour
 
-1. **Menubar icon** → history, settings, manual log, try a sample check-in, export, morning brief  
-2. **Check-in card** → pick a suggestion, edit, skip, or let auto-draft catch it  
-3. **Settings**  
-   - ⚙️ **General** — login item, icon vibe, sounds, theme  
-   - 🗓️ **Schedule** — workday, cadence, lunch, quiet hours, brief blocks  
-   - 🤖 **AI** — provider, keys, context toggles, privacy panel  
-   - 🔗 **Integrations** — Harvest  
-   - ℹ️ **About** — version, data export / delete  
-4. **Morning brief** — flip it on under Schedule and greet tomorrow like a pro  
+1. **Menubar icon** → history, settings, manual log, try a sample check-in, export, morning brief
+2. **Check-in card** → pick a suggestion, edit, skip, or let auto-draft catch it
+3. **Settings**
+   - ⚙️ **General** — login item, icon vibe, sounds, theme
+   - 🗓️ **Schedule** — workday, cadence, lunch, quiet hours, brief blocks
+   - 🤖 **AI** — provider, keys, context toggles, privacy panel
+   - 🔗 **Integrations** — Harvest
+   - ℹ️ **About** — version, data export / delete
+4. **Morning brief** — flip it on under Schedule and greet tomorrow like a pro
 
 ---
 
@@ -200,8 +181,8 @@ Friendly map of the SwiftPM layout:
 
 Want the deep dive?
 
-- 📘 **What’s actually built:** [as-built reconciliation](docs/superpowers/2026-05-21-tally-as-built.md)  
-- 🎨 **Product intent:** [design spec](docs/superpowers/specs/2026-05-06-tally-design.md)  
+- 📘 **What’s actually built:** [as-built reconciliation](docs/superpowers/2026-05-21-tally-as-built.md)
+- 🎨 **Product intent:** [design spec](docs/superpowers/specs/2026-05-06-tally-design.md)
 - 🗺️ **Plans:** [`docs/superpowers/plans/`](docs/superpowers/plans/)
 
 > 💡 Spec and code sometimes disagree. Trust the **as-built** doc until we update the spec.
@@ -246,10 +227,10 @@ You don’t need to be a Swift wizard. Issues, copy tweaks, tests, docs, new sin
 
 **House rules (gentle ones):**
 
-1. 📖 Skim the [as-built](docs/superpowers/2026-05-21-tally-as-built.md) so you don’t reinvent shipped work  
-2. 🧩 Keep module boundaries happy (`TallyKit` has no I/O; UI lives in `Apps/Tally`)  
-3. ✅ Run `swift test` in both packages before a PR  
-4. 🔐 Never commit secrets (PATs, `.env`, certs)  
+1. 📖 Skim the [as-built](docs/superpowers/2026-05-21-tally-as-built.md) so you don’t reinvent shipped work
+2. 🧩 Keep module boundaries happy (`TallyKit` has no I/O; UI lives in `Apps/Tally`)
+3. ✅ Run `swift test` in both packages before a PR
+4. 🔐 Never commit secrets (PATs, `.env`, certs)
 5. 🔌 New billing platforms → implement `TimeEntrySink`
 
 **Fun starter ideas:** Toggl/Clio sinks · empty-state copy · more tests · Sparkle wiring · docs love
