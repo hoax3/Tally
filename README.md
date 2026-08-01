@@ -37,8 +37,8 @@ Yeah. Same. That’s the whole reason Tally exists.
 
 No reconstructing your day from Slack archaeology at 5pm. No guilt. Just a gentle hourly nudge while the memory is still fresh.
 
-> 🌱 **Open source · free forever · MIT licensed**  
-> No freemium. No paywall. No “Pro.” Just a tool you can fork, hack, and ship.
+> 🌱 **Open source · MIT licensed**  
+> Fork it, hack it, ship it — it’s yours too.
 
 ---
 
@@ -213,11 +213,9 @@ We keep everything **in the repo** so docs ship with the code, show up in PRs, a
 | ✅ 1A–1D | Core app, scheduler, catch-up |
 | ✅ 2 | Harvest export |
 | ✅ 3A | Composable morning brief |
-| 👉 **1E** | Real Sparkle, app icon, help, polish, perf pass |
+| 👉 **Next** | Auto-updates (Sparkle), app icon, help, polish, perf pass |
 | 🚢 **v1.0** | Notarized DMG, appcast, privacy policy, public launch |
-| 🔮 Post-v1 | Toggl, Clio, maybe Mac App Store |
-
-We almost went freemium. Then we opened the source instead. **Everything stays free.** 💚
+| 🔮 **Later** | Toggl, Clio, maybe Mac App Store |
 
 ---
 
@@ -231,7 +229,7 @@ You don’t need to be a Swift wizard. Issues, copy tweaks, tests, docs, new sin
 2. 🧩 Keep module boundaries happy (`TallyKit` has no I/O; UI lives in `Apps/Tally`)
 3. ✅ Run `swift test` in both packages before a PR
 4. 🔐 Never commit secrets (PATs, `.env`, certs)
-5. 🔌 New billing platforms → implement `TimeEntrySink`
+5. 🔌 New export integrations → implement `TimeEntrySink`
 
 **Fun starter ideas:** Toggl/Clio sinks · empty-state copy · more tests · Sparkle wiring · docs love
 
