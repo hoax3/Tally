@@ -263,5 +263,4 @@ Existing code is a reasonable skeleton; Phase 2 plan should **refactor toward** 
 | 2026-05-28 | **v1 scope decision:** Harvest is the only integration in v1. Toggl + Clio deferred to post-release (drop into existing `TimeEntrySink`). MAS also post-release. IntegrationsTab "Coming in Phase 3" heading retitled to "Coming after v1". Next planning artifact is a v1 release-readiness plan (Sparkle + notarization + polish) — not a Phase 3B plan |
 | 2026-05-28 | First-cut v1 release-readiness plan written, then split (next row) after recognizing most of it was 1B/1D debt, not new work |
 | 2026-05-28 | **Plan split:** Phase 1E = close 1B/1D foundational debt ([plan](plans/2026-05-28-tally-phase1e-finish-1b1d.md)). v1 release ([plan](plans/2026-05-28-tally-v1-release.md)) = Sentry, privacy policy, dist/appcast/release.sh, cut v1.0.0. 1E gates v1 |
-| 2026-07-31 | **MIT LICENSE** + root `README.md` (friendly landing; docs stay in-repo). Open source project. |
-| 2026-07-31 | Removed pricing plan from repo; scrubbed monetization language from README, as-built, and v1 release plan |
+| 2026-07-31 | **MIT LICENSE** + root `README.md` (friendly landing). Open source project. |

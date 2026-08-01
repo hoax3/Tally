@@ -357,7 +357,7 @@ The GitHub landing page is the first thing prospective users see.
 **Files:**
 - Update: `README.md` (substantial landing page landed 2026-07-31)
 
-- [x] **Step 1: Audit current state** — root README written (features, build, architecture links, roadmap, contributing). GitHub Wiki rejected in favor of `docs/`.
+- [x] **Step 1: Audit current state** — root README written (features, build, architecture links, roadmap, contributing).
 
 - [x] **Step 2: Write the public README** — done; remaining polish below (screenshot + clone URL when public).
 
