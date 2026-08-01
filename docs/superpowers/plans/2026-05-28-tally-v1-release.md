@@ -352,20 +352,14 @@ git commit -m "docs(legal): v1 privacy policy + in-app link"
 
 ### Task 3: README polish
 
-The GitHub landing page is the first thing prospective users see. Current README is unverified.
+The GitHub landing page is the first thing prospective users see.
 
 **Files:**
-- Rewrite: `README.md`
+- Update: `README.md` (substantial landing page landed 2026-07-31)
 
-- [ ] **Step 1: Audit current state**
+- [x] **Step 1: Audit current state** — root README written (features, build, architecture links, roadmap, contributing). GitHub Wiki rejected in favor of `docs/`.
 
-```bash
-cat README.md
-```
-
-Note what's there. If it's a placeholder or scaffold, the rewrite is total. If it's already decent, keep what's good.
-
-- [ ] **Step 2: Write the public README**
+- [x] **Step 2: Write the public README** — done; remaining polish below (screenshot + clone URL when public).
 
 Target sections:
 
