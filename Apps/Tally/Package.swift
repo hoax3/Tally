@@ -22,6 +22,8 @@ let package = Package(
                 "Resources/Info.plist",
                 "Resources/Tally.entitlements",
                 "Resources/AppIcon.icns",
+                "Resources/MenuBarIcon.png",
+                "Resources/MenuBarIcon@2x.png",
                 "Update/README.md",
             ]
         ),

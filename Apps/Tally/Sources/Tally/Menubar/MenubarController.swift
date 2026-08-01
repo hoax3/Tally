@@ -18,12 +18,12 @@ final class MenubarController: NSObject {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
         statusItem.menu = makeMenu()
-        applyAppearance(show: true, style: .clock)
+        applyAppearance(show: true, style: .tally)
     }
 
     private var missedHourCount = 0
     private var syncIssueCount = 0
-    private var iconStyle: AppSettings.MenubarIconStyle = .clock
+    private var iconStyle: AppSettings.MenubarIconStyle = .tally
 
     func applyAppearance(show: Bool, style: AppSettings.MenubarIconStyle) {
         iconStyle = style
@@ -48,10 +48,21 @@ final class MenubarController: NSObject {
         let badge = badgeSuffix()
         switch iconStyle {
         case .tally:
-            button.image = nil
-            button.title = "B" + badge
-            button.font = NSFont.systemFont(ofSize: 13, weight: .bold)
+            if let image = Self.tallyMenuImage() {
+                button.image = image
+                button.imagePosition = badge.isEmpty ? .imageOnly : .imageLeading
+                button.title = badge.isEmpty ? "" : badge.trimmingCharacters(in: .whitespaces)
+                button.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+                statusItem.length = badge.isEmpty ? NSStatusItem.squareLength : NSStatusItem.variableLength
+            } else {
+                // Bundle asset missing (e.g. bare `swift run`) — fall back to a letter.
+                button.image = nil
+                button.title = "T" + badge
+                button.font = NSFont.systemFont(ofSize: 13, weight: .bold)
+                statusItem.length = NSStatusItem.variableLength
+            }
         case .clock:
+            statusItem.length = NSStatusItem.variableLength
             if badge.isEmpty {
                 button.title = ""
                 let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
@@ -65,10 +76,28 @@ final class MenubarController: NSObject {
                 button.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
             }
         case .dot:
+            statusItem.length = NSStatusItem.variableLength
             button.image = nil
             button.title = "●" + badge
             button.font = NSFont.systemFont(ofSize: 10, weight: .bold)
         }
+    }
+
+    /// Flaticon tally-marks silhouette — white glyph (not a template).
+    private static func tallyMenuImage() -> NSImage? {
+        let pointSize = NSSize(width: 18, height: 18)
+        let image: NSImage?
+        if let named = NSImage(named: "MenuBarIcon") {
+            image = named.copy() as? NSImage
+        } else if let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "png") {
+            image = NSImage(contentsOf: url)
+        } else {
+            image = nil
+        }
+        guard let image else { return nil }
+        image.size = pointSize
+        image.isTemplate = false
+        return image
     }
 
     private func badgeSuffix() -> String {
@@ -96,6 +125,7 @@ final class MenubarController: NSObject {
 
         menu.addItem(NSMenuItem.separator())
 
+        #if DEBUG
         let sampleItem = NSMenuItem(title: "Trigger Sample Check-In", action: #selector(triggerSample), keyEquivalent: "")
         sampleItem.target = self
         menu.addItem(sampleItem)
@@ -103,8 +133,9 @@ final class MenubarController: NSObject {
         let realItem = NSMenuItem(title: "Trigger Real Check-In Now", action: #selector(triggerReal), keyEquivalent: "")
         realItem.target = self
         menu.addItem(realItem)
+        #endif
 
-        let briefItem = NSMenuItem(title: "Trigger Morning Brief Now", action: #selector(triggerBrief), keyEquivalent: "")
+        let briefItem = NSMenuItem(title: "Show Morning Brief…", action: #selector(triggerBrief), keyEquivalent: "")
         briefItem.target = self
         menu.addItem(briefItem)
 

@@ -24,6 +24,12 @@ struct AboutTab: View {
                 Button("Export all data…") { exportData() }
                 Button("Delete all data…", role: .destructive) { confirmDelete() }
             }
+            Section("Credits") {
+                Text("Menubar icon: [Tally marks icons created by Rahul Kaklotar - Flaticon](https://www.flaticon.com/free-icons/tally-marks)")
+                    .font(.caption)
+                    .foregroundStyle(Palette.bodyDim)
+                    .tint(Palette.accent)
+            }
             if let statusMessage {
                 Text(statusMessage)
                     .font(.caption)

@@ -47,8 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menubar?.onOpenMain = { [weak self] in self?.openMain() }
         menubar?.onOpenSettings = { [weak self] in self?.openSettings() }
         menubar?.onLogManually = { [weak self] in self?.openManualEntry() }
+        #if DEBUG
         menubar?.onTriggerSampleCheckIn = { [weak self] in self?.triggerSampleCheckIn() }
         menubar?.onTriggerRealCheckIn = { [weak self] in self?.triggerRealCheckIn() }
+        #endif
         menubar?.onExportToHarvest = { [weak self] in self?.exportToHarvest() }
         menubar?.onExportToCSV = { [weak self] in self?.openCSVExport() }
         menubar?.onTriggerMorningBrief = { [weak self] in self?.triggerMorningBriefManually() }
@@ -456,17 +458,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func triggerMorningBriefManually() {
+        guard let runner = morningBrief else { return }
+        Task { await runner.triggerManually() }
+    }
+
+    #if DEBUG
     private func triggerRealCheckIn() {
         guard let orch = orchestrator else {
             print("Tally: orchestrator not ready — pipeline failed to start")
             return
         }
         Task { await orch.performCheckIn(at: Date()) }
-    }
-
-    private func triggerMorningBriefManually() {
-        guard let runner = morningBrief else { return }
-        Task { await runner.triggerManually() }
     }
 
     private func triggerSampleCheckIn() {
@@ -485,6 +488,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onEscape: {}
         )
     }
+    #endif
 
     private func presentWizard() {
         let hosting = NSHostingController(
