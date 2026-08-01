@@ -28,6 +28,7 @@ esac
 BUNDLE_DIR="$APP_PACKAGE/build/Tally.app"
 PLIST_PATH="$APP_PACKAGE/Sources/Tally/Resources/Info.plist"
 ENTITLEMENTS_PATH="$APP_PACKAGE/Sources/Tally/Resources/Tally.entitlements"
+ICON_PATH="$APP_PACKAGE/Sources/Tally/Resources/AppIcon.icns"
 
 echo "→ swift build -c $CONFIG"
 (cd "$APP_PACKAGE" && swift build -c "$CONFIG")
@@ -52,6 +53,11 @@ mkdir -p "$BUNDLE_DIR/Contents/Resources"
 
 cp "$EXECUTABLE_PATH" "$BUNDLE_DIR/Contents/MacOS/Tally"
 cp "$PLIST_PATH" "$BUNDLE_DIR/Contents/Info.plist"
+if [ -f "$ICON_PATH" ]; then
+    cp "$ICON_PATH" "$BUNDLE_DIR/Contents/Resources/AppIcon.icns"
+else
+    echo "warning: AppIcon.icns missing at $ICON_PATH"
+fi
 
 # Prefer a persistent self-signed identity over ad-hoc so the binary's
 # code-signing identity stays stable across builds. That stability lets the

@@ -21,6 +21,7 @@ let package = Package(
             exclude: [
                 "Resources/Info.plist",
                 "Resources/Tally.entitlements",
+                "Resources/AppIcon.icns",
                 "Update/README.md",
             ]
         ),
