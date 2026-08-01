@@ -187,23 +187,6 @@ Want the deep dive?
 
 > 💡 Spec and code sometimes disagree. Trust the **as-built** doc until we update the spec.
 
-<details>
-<summary>📚 Where should docs live? (spoiler: not a GitHub Wiki)</summary>
-
-<br/>
-
-We keep everything **in the repo** so docs ship with the code, show up in PRs, and don’t drift on a second git remote.
-
-| | `docs/` in-repo ✅ | GitHub Wiki ❌ |
-|---|---|---|
-| Versioned with code | Yes | Separate repo |
-| Reviewable in PRs | Yes | Awkward |
-| Easy to find | Linked right here | Hidden tab |
-
-`README` = front door · `docs/superpowers/` = the library · Wiki = we don’t use one.
-
-</details>
-
 ---
 
 ## 🗺️ Roadmap (come along for the ride)
