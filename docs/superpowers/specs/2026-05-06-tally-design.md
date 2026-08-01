@@ -28,7 +28,7 @@ The product premise: **hourly billers who reconstruct their day from memory at e
 - Main window with today/this-week history view.
 - Settings for workday window, check-in cadence, AI provider, notch toggle, privacy disclosure.
 - First-run wizard: welcome → permissions → provider → workday.
-- Signed + notarized DMG distribution with Sparkle self-update.
+- Signed + notarized DMG on GitHub Releases + Homebrew Cask (Sparkle optional / deferred).
 
 ### Phase 2 — Harvest export
 
@@ -61,7 +61,7 @@ The product premise: **hourly billers who reconstruct their day from memory at e
 - **Single app target**, `LSUIElement = YES`, no Dock icon. Background-running, foregrounds only when the user opens the main window from the menubar.
 - **macOS 26 (Tahoe) baseline** — required for the `FoundationModels` framework which provides the default on-device LLM. Removes the BYOK barrier from first-run.
 - **Storage: GRDB (SQLite).** Explicit migrations, inspectable with the `sqlite3` CLI, fast. SwiftData rejected because its migration story is still maturing and we are persisting long-lived billing records that must round-trip cleanly.
-- **Distribution:** signed + notarized DMG with Sparkle for self-update during Phase 1–2. Mac App Store target in Phase 3.
+- **Distribution:** signed + notarized DMG via GitHub Releases + Homebrew Cask. Mac App Store optional later. Sparkle in-app updates deferred.
 
 ## 4. Architecture
 
