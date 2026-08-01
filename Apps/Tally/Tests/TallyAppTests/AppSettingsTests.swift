@@ -12,7 +12,7 @@ struct AppSettingsTests {
         #expect(s.workdayEnd.hour == 17)
         #expect(s.workdayWeekdays == Set([2, 3, 4, 5, 6]))
         #expect(s.checkInCadence == .everyHour)
-        #expect(s.provider == .foundationModels)
+        #expect(s.provider == .none)
         #expect(s.suggestionCount == 3)
         #expect(s.hasCompletedFirstRun == false)
     }

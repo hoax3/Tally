@@ -29,6 +29,8 @@ BUNDLE_DIR="$APP_PACKAGE/build/Tally.app"
 PLIST_PATH="$APP_PACKAGE/Sources/Tally/Resources/Info.plist"
 ENTITLEMENTS_PATH="$APP_PACKAGE/Sources/Tally/Resources/Tally.entitlements"
 ICON_PATH="$APP_PACKAGE/Sources/Tally/Resources/AppIcon.icns"
+MENUBAR_ICON_PATH="$APP_PACKAGE/Sources/Tally/Resources/MenuBarIcon.png"
+MENUBAR_ICON_2X_PATH="$APP_PACKAGE/Sources/Tally/Resources/MenuBarIcon@2x.png"
 
 echo "→ swift build -c $CONFIG"
 (cd "$APP_PACKAGE" && swift build -c "$CONFIG")
@@ -57,6 +59,13 @@ if [ -f "$ICON_PATH" ]; then
     cp "$ICON_PATH" "$BUNDLE_DIR/Contents/Resources/AppIcon.icns"
 else
     echo "warning: AppIcon.icns missing at $ICON_PATH"
+fi
+if [ -f "$MENUBAR_ICON_PATH" ]; then
+    cp "$MENUBAR_ICON_PATH" "$BUNDLE_DIR/Contents/Resources/MenuBarIcon.png"
+fi
+if [ -f "$MENUBAR_ICON_2X_PATH" ]; then
+    # Filename contains @2x — copy carefully
+    cp "$MENUBAR_ICON_2X_PATH" "$BUNDLE_DIR/Contents/Resources/MenuBarIcon@2x.png"
 fi
 
 # Prefer a persistent self-signed identity over ad-hoc so the binary's

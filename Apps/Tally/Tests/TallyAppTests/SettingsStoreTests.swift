@@ -9,7 +9,7 @@ struct SettingsStoreTests {
     func loadsDefaults() {
         let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
         let store = SettingsStore(defaults: defaults)
-        #expect(store.settings.provider == .foundationModels)
+        #expect(store.settings.provider == .none)
     }
 
     @Test("save then load round-trips")

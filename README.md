@@ -198,3 +198,5 @@ A full privacy policy will land under `docs/legal/` before the public v1 cut.
 ## 📜 License
 
 [MIT](LICENSE) — Copyright © 2026 Justin Begley
+
+Menubar icon: [Tally marks icons created by Rahul Kaklotar - Flaticon](https://www.flaticon.com/free-icons/tally-marks)

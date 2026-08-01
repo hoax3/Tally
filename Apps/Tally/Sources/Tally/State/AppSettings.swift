@@ -93,7 +93,7 @@ public struct AppSettings: Equatable, Codable, Sendable {
         // just before the user starts logging.
         morningBriefAt = .init(hour: 8, minute: 50)
         morningBriefBlocks = [.agenda, .yesterday, .focus]
-        provider = .foundationModels
+        provider = .none
         suggestionCount = 3
         promptStyle = .terse
         includeCalendarTitles = true
@@ -102,7 +102,7 @@ public struct AppSettings: Equatable, Codable, Sendable {
         sound = .tick
         launchAtLogin = false
         showMenubarIcon = true
-        menubarIconStyle = .clock
+        menubarIconStyle = .tally
         customIntervalMinutes = 60
         quietWindows = []
         hasCompletedFirstRun = false

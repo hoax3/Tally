@@ -15,7 +15,7 @@ struct GeneralTab: View {
                     .help("Hide the menubar icon if you prefer to reopen Tally from Finder. Check-ins still fire.")
                 if settings.settings.showMenubarIcon {
                     Picker("Icon style", selection: $settings.settings.menubarIconStyle) {
-                        Text("Tally (B)").tag(AppSettings.MenubarIconStyle.tally)
+                        Text("Tally mark").tag(AppSettings.MenubarIconStyle.tally)
                         Text("Clock").tag(AppSettings.MenubarIconStyle.clock)
                         Text("Dot").tag(AppSettings.MenubarIconStyle.dot)
                     }
