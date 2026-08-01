@@ -1,6 +1,6 @@
 # Tally v1.0.0 — Release Implementation Plan
 
-> **For agentic workers:** Tasks use checkbox (`- [ ]`) syntax for tracking. Each task is self-contained. STOP markers indicate external decisions (license choice, Sentry DSN, GitHub repo URL, signing certs) that an agent must ask the human about. This plan **depends on Phase 1E** ([phase1e-finish-1b1d](2026-05-28-tally-phase1e-finish-1b1d.md)) being complete — do not start until `phase1e-complete` is tagged. **Does not depend on Phase 1F** (pricing cancelled; open source).
+> **For agentic workers:** Tasks use checkbox (`- [ ]`) syntax for tracking. Each task is self-contained. STOP markers indicate external decisions (Sentry DSN, GitHub repo URL, signing certs) that an agent must ask the human about. This plan **depends on Phase 1E** ([phase1e-finish-1b1d](2026-05-28-tally-phase1e-finish-1b1d.md)) being complete — do not start until `phase1e-complete` is tagged. **Does not depend on Phase 1F** (pricing cancelled; open source).
 
 **Goal:** Cut Tally v1.0.0 as an **open-source** Mac menubar app: public repo, LICENSE, signed + notarized + Sparkle-updatable DMG on GitHub Releases. After this plan completes, `./scripts/release.sh 1.0.0` produces a downloadable DMG, updates the in-repo appcast, creates a GitHub Release, and existing installs pick up future releases automatically. Source builds via `./scripts/build-app.sh` for contributors.
 
@@ -14,13 +14,12 @@
 - Mac App Store post-v1 (optional). We ship signed + notarized DMG + source.
 - Sentry is **opt-in** at first launch (privacy panel exposes the toggle).
 - Privacy policy doc lives in-repo as Markdown — no third-party legal site for v1.
-- **LICENSE** — STOP: human picks (MIT recommended for a Swift utility; Apache-2.0 also fine). No LICENSE = not shippable as OSS.
+- **LICENSE** — **MIT** (locked 2026-07-31). Root `LICENSE` file is already in the repo.
 
 **External prerequisites (block plan execution):**
 - Phase 1E complete (Sparkle wired, EdDSA pubkey in Info.plist, app icon present)
 - Apple Developer Program membership ($99/yr) + Developer ID Application certificate in login Keychain
 - App-specific password at appleid.apple.com
-- LICENSE choice (Task 3 STOP)
 - Sentry account + DSN (Task 1 STOP — optional for OSS; can ship with empty DSN)
 - Public GitHub repo URL confirmed (Task 4 / Task 6 STOP)
 - `gh` CLI installed + authenticated
@@ -697,7 +696,7 @@ Optional: post a launch note somewhere (Mastodon / Hacker News / wherever your a
 
 1. **Task 1** (Sentry) — can land anytime after 1E; STOP for DSN
 2. **Task 2** (privacy policy) — independent
-3. **Task 3** (README + LICENSE + screenshot) — independent; STOP for license choice
+3. **Task 3** (README + screenshot) — independent; LICENSE already MIT at repo root
 4. **Task 4** (dist.sh sign_update) — depends on 1E having Sparkle in `.build/checkouts`
 5. **Task 5** (appcast bootstrap) — independent
 6. **Task 6** (release.sh) — after 4, 5
@@ -712,13 +711,13 @@ Tasks 1, 2, 3 are independent and can be parallelized.
 
 **Dependency on 1E is hard.** Sparkle real, Info.plist EdDSA pubkey, About/menubar update wiring, app icon — all in 1E. This plan assumes those are done. If 1E slips, this plan stalls.
 
-**External-decision gates:** Task 1 (Sentry DSN), Task 2 (repo URL + contact), Task 3 (license choice + screenshot direction) are explicit STOPs. Without those, the agent shouldn't proceed.
+**External-decision gates:** Task 1 (Sentry DSN), Task 2 (repo URL + contact), Task 3 (screenshot direction) are explicit STOPs. LICENSE is decided (MIT).
 
 **Test-coverage realism:** Crash reporting is intentionally **not** unit-tested. The opt-in flow is a single state mutation; the real verification is Task 7 Step 3's controlled crash. Sparkle's update round-trip in Task 8 Step 2 is the only meaningful integration test, and it requires real releases.
 
 **Privacy posture:** Crash reports are opt-in, with screenshot/view-hierarchy/breadcrumbs all forcibly off. The privacy policy explicitly enumerates what's collected (and what's not) for each network surface. Matches Tally's local-first identity.
 
-**License is in the plan, not above it.** I'm not picking a license unilaterally — it's a STOP. MIT is the default reasonable choice for a small Mac utility; the human gets to confirm.
+**License locked:** MIT at repo root (`LICENSE`, Copyright 2026 Justin Begley). Task 3 only needs README + screenshot now.
 
 **Rollback story:** If v1.0.0 ships broken:
 - Delete the GitHub Release
