@@ -195,6 +195,12 @@ A full privacy policy will land under `docs/legal/` before the public v1 cut.
 
 ---
 
+## ☕ Support
+
+If Tally saves you billable time, you can [buy me a coffee](https://buymeacoffee.com/hoax3).
+
+---
+
 ## 📜 License
 
 [MIT](LICENSE) — Copyright © 2026 Justin Begley
