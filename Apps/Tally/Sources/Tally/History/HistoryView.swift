@@ -10,23 +10,36 @@ struct HistoryView: View {
     let mode: Mode
     let refreshTrigger: HistoryRefreshTrigger
     private let hourFormatter: DateFormatter
+    private let clock: any Clock
 
-    init(repository: TimeEntryRepository, mode: Mode, refreshTrigger: HistoryRefreshTrigger) {
-        _viewModel = State(initialValue: HistoryViewModel(repository: repository))
+    init(
+        repository: TimeEntryRepository,
+        mode: Mode,
+        refreshTrigger: HistoryRefreshTrigger,
+        clock: any Clock = SystemClock()
+    ) {
+        _viewModel = State(initialValue: HistoryViewModel(repository: repository, clock: clock))
         self.mode = mode
         self.refreshTrigger = refreshTrigger
+        self.clock = clock
         let f = DateFormatter()
         f.dateFormat = "HH:mm"
         self.hourFormatter = f
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            entriesList
-            totalRow
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                header
+                WeeklySummaryChart(
+                    bars: viewModel.weekDayBars,
+                    averageHours: viewModel.averageBillableHoursPerLoggedDay
+                )
+                activitySection
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Palette.background)
         .task(id: refreshTrigger.generation) {
@@ -50,35 +63,62 @@ struct HistoryView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(mode == .today
-                 ? Date().formatted(date: .complete, time: .omitted)
-                 : "This Week")
-                .font(.system(size: 14, weight: .semibold))
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(greeting)
+                .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(Palette.body)
-            Text("\(viewModel.entries.count) ENTRIES")
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(Palette.bodyFaint)
+            Rectangle()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 1, height: 16)
+            HStack(spacing: 6) {
+                Text(mode == .today ? "TODAY" : "THIS WEEK")
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Palette.bodyDim)
+                Text(formatHours(viewModel.billableTotalHours))
+                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Palette.accent)
+            }
+            Spacer(minLength: 0)
         }
-        .padding(.bottom, 18)
     }
 
-    private var entriesList: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if viewModel.entries.isEmpty {
-                    emptyState
-                } else if mode == .today {
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: clock.now())
+        switch hour {
+        case 0..<12: return "Good morning"
+        case 12..<17: return "Good afternoon"
+        default: return "Good evening"
+        }
+    }
+
+    private var activitySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(mode == .today ? "Today's Activity" : "This Week's Activity")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Palette.body)
+                Spacer()
+                Text("\(viewModel.entries.count) entries")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Palette.bodyFaint)
+            }
+
+            if viewModel.entries.isEmpty {
+                emptyState
+            } else if mode == .today {
+                VStack(spacing: 8) {
                     ForEach(viewModel.entries) { entry in
-                        row(for: entry)
-                        Divider().background(Palette.hairline)
+                        activityCard(for: entry)
                     }
-                } else {
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 16) {
                     ForEach(viewModel.groupedByDay) { group in
                         dayHeader(group)
-                        ForEach(group.entries) { entry in
-                            row(for: entry)
-                            Divider().background(Palette.hairline)
+                        VStack(spacing: 8) {
+                            ForEach(group.entries) { entry in
+                                activityCard(for: entry)
+                            }
                         }
                     }
                 }
@@ -96,8 +136,9 @@ struct HistoryView: View {
                 .foregroundStyle(Palette.bodyDim)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 24)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardBackground)
     }
 
     private func dayHeader(_ group: HistoryViewModel.DayGroup) -> some View {
@@ -106,34 +147,79 @@ struct HistoryView: View {
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(Palette.bodyFaint)
             Spacer()
-            Text(String(format: "%.1fh", group.billableHours))
+            Text(formatHours(group.billableHours))
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(Palette.accent)
         }
-        .padding(.top, 14)
-        .padding(.bottom, 4)
     }
 
-    private func row(for entry: TimeEntry) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text(hourFormatter.string(from: entry.hourStart))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Palette.bodyFaint)
-                .frame(width: 60, alignment: .leading)
+    private func activityCard(for entry: TimeEntry) -> some View {
+        HStack(alignment: .center, spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Palette.accent.opacity(0.15))
+                    .frame(width: 40, height: 40)
+                Image(systemName: iconName(for: entry))
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Palette.accent)
+            }
+
             VStack(alignment: .leading, spacing: 3) {
                 Text(entry.description.isEmpty ? "(no description)" : entry.description)
-                    .font(.system(size: 12))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.body)
+                    .lineLimit(1)
+                Text(timeRange(for: entry))
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Palette.bodyDim)
                 projectAndExportLine(for: entry)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(entry.billable ? "1.0h" : "—")
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(entry.billable ? Palette.accent : Palette.bodyDim)
+
+            Text(durationLabel(for: entry))
+                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .foregroundStyle(entry.billable ? Palette.body : Palette.bodyDim)
         }
-        .padding(.vertical, 10)
+        .padding(14)
+        .background(cardBackground)
         .contentShape(Rectangle())
         .onTapGesture { editingEntry = entry }
+    }
+
+    private var cardBackground: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(Palette.panel)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Color.white.opacity(0.05), lineWidth: 1)
+            )
+    }
+
+    private func timeRange(for entry: TimeEntry) -> String {
+        "\(hourFormatter.string(from: entry.hourStart)) – \(hourFormatter.string(from: entry.hourEnd))"
+    }
+
+    private func durationLabel(for entry: TimeEntry) -> String {
+        guard entry.billable else { return "—" }
+        let hours = entry.hourEnd.timeIntervalSince(entry.hourStart) / 3600
+        return formatHours(hours)
+    }
+
+    private func formatHours(_ hours: Double) -> String {
+        let totalMinutes = Int((hours * 60).rounded())
+        let h = totalMinutes / 60
+        let m = totalMinutes % 60
+        if m == 0 {
+            return "\(h)h"
+        }
+        return String(format: "%dh %02dm", h, m)
+    }
+
+    private func iconName(for entry: TimeEntry) -> String {
+        if entry.harvestEntryID != nil { return "arrow.triangle.2.circlepath" }
+        if entry.status == .skipped { return "forward.fill" }
+        if entry.status == .draft { return "pencil" }
+        return "clock"
     }
 
     @ViewBuilder
@@ -174,22 +260,6 @@ struct HistoryView: View {
             Text("draft")
                 .font(.system(size: 9, design: .monospaced))
                 .foregroundStyle(Palette.bodyFaint)
-        }
-    }
-
-    private var totalRow: some View {
-        HStack {
-            Text("BILLABLE")
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(Palette.bodyFaint)
-            Spacer()
-            Text(String(format: "%.1fh", viewModel.billableTotalHours))
-                .font(.system(size: 13, design: .monospaced))
-                .foregroundStyle(Palette.accent)
-        }
-        .padding(.top, 14)
-        .overlay(alignment: .top) {
-            Rectangle().fill(Palette.panel).frame(height: 1)
         }
     }
 }

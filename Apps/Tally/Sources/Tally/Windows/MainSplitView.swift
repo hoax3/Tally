@@ -1,33 +1,63 @@
 import SwiftUI
+import AppKit
 import TallyStore
 
-enum MainPane: String, CaseIterable, Hashable {
-    case today, week
+enum MainPane: String, Hashable {
+    case today, week, settings, manualEntry
 
     var label: String {
         switch self {
         case .today: "Today"
         case .week: "This Week"
+        case .settings: "Settings"
+        case .manualEntry: "Manual Entry"
         }
     }
+
+    var systemImage: String {
+        switch self {
+        case .today: "sun.max.fill"
+        case .week: "calendar"
+        case .settings: "gearshape.fill"
+        case .manualEntry: "plus"
+        }
+    }
+
+    static let navPanes: [MainPane] = [.today, .week, .settings]
+}
+
+/// Shared mutable holder so AppDelegate / MainWindow can select a sidebar
+/// pane and settings tab from outside SwiftUI.
+@Observable
+@MainActor
+final class MainNavigationHolder {
+    var pane: MainPane = .today
+    var settingsTab: String = SettingsTab.general.rawValue
 }
 
 struct MainSplitView: View {
-    @State private var selection: MainPane = .today
     @State private var showAccessibilityBanner = AccessibilityBannerState.shouldShow
+    @Bindable var navigation: MainNavigationHolder
     @Bindable var historyRefresh: HistoryRefreshTrigger
+    @Bindable var settings: SettingsStore
     let repository: TimeEntryRepository?
 
-    init(repository: TimeEntryRepository?, historyRefresh: HistoryRefreshTrigger) {
+    init(
+        repository: TimeEntryRepository?,
+        historyRefresh: HistoryRefreshTrigger,
+        settings: SettingsStore,
+        navigation: MainNavigationHolder
+    ) {
         self.repository = repository
         self.historyRefresh = historyRefresh
+        self.settings = settings
+        self.navigation = navigation
     }
 
     var body: some View {
         NavigationSplitView {
             sidebar
-                .frame(minWidth: 180)
-                .background(Palette.background)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
         } detail: {
             detail
                 .background(Palette.background)
@@ -36,51 +66,128 @@ struct MainSplitView: View {
     }
 
     private var sidebar: some View {
-        List(selection: $selection) {
-            Section {
-                ForEach(MainPane.allCases, id: \.self) { pane in
-                    Text(pane.label)
-                        .foregroundStyle(Palette.body)
-                        .tag(pane)
-                }
-            } header: {
-                Text("HISTORY")
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(Palette.bodyFaint)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Tally")
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(Palette.accent)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
+
+            Button {
+                navigation.pane = .manualEntry
+            } label: {
+                Label("Manual Entry", systemImage: "plus")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .foregroundStyle(
+                        navigation.pane == .manualEntry ? Palette.accent : Palette.background
+                    )
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(
+                                navigation.pane == .manualEntry
+                                    ? Palette.accent.opacity(0.14)
+                                    : Palette.accent
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(
+                                        navigation.pane == .manualEntry
+                                            ? Palette.accent.opacity(0.35)
+                                            : Color.clear,
+                                        lineWidth: 1
+                                    )
+                            )
+                    )
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
+
+            VStack(spacing: 2) {
+                ForEach(MainPane.navPanes, id: \.self) { pane in
+                    navRow(pane)
+                }
+            }
+            .padding(.horizontal, 8)
+
+            Spacer(minLength: 0)
         }
-        .listStyle(.sidebar)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Palette.background.opacity(0.92))
+        .background(Palette.panel)
+    }
+
+    private func navRow(_ pane: MainPane) -> some View {
+        let selected = navigation.pane == pane
+        return Button {
+            navigation.pane = pane
+        } label: {
+            Label(pane.label, systemImage: pane.systemImage)
+                .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .foregroundStyle(selected ? Palette.accent : Palette.bodyDim)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(selected ? Palette.accent.opacity(0.14) : Color.clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder private var detail: some View {
-        if let repository {
-            VStack(spacing: 0) {
-                if showAccessibilityBanner {
-                    accessibilityBanner
-                }
-                switch selection {
-                case .today:
-                    HistoryView(
-                        repository: repository,
-                        mode: .today,
-                        refreshTrigger: historyRefresh
-                    )
-                case .week:
-                    HistoryView(
-                        repository: repository,
-                        mode: .week,
-                        refreshTrigger: historyRefresh
-                    )
-                }
+        switch navigation.pane {
+        case .settings:
+            SettingsRootView(settings: settings, navigation: navigation)
+        case .manualEntry:
+            if let repository {
+                ManualEntryView(
+                    repository: repository,
+                    onSaved: {
+                        historyRefresh.bump()
+                        navigation.pane = .today
+                    },
+                    onCancel: {
+                        navigation.pane = .today
+                    }
+                )
+                .id("manual-entry") // fresh form each visit
+            } else {
+                loadingDetail
             }
-        } else {
-            VStack {
-                ProgressView()
-                Text("Loading…")
-                    .foregroundStyle(Palette.bodyDim)
-                    .padding(.top, 8)
+        case .today, .week:
+            if let repository {
+                VStack(spacing: 0) {
+                    if showAccessibilityBanner {
+                        accessibilityBanner
+                    }
+                    HistoryView(
+                        repository: repository,
+                        mode: navigation.pane == .today ? .today : .week,
+                        refreshTrigger: historyRefresh
+                    )
+                }
+            } else {
+                loadingDetail
             }
         }
+    }
+
+    private var loadingDetail: some View {
+        VStack {
+            ProgressView()
+            Text("Loading…")
+                .foregroundStyle(Palette.bodyDim)
+                .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Palette.background)
     }
 
     private var accessibilityBanner: some View {
@@ -99,7 +206,7 @@ struct MainSplitView: View {
                 AccessibilityBannerState.dismiss()
                 showAccessibilityBanner = false
             }
-                .controlSize(.small)
+            .controlSize(.small)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

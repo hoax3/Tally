@@ -61,4 +61,62 @@ struct HistoryViewModelTests {
         await vm.loadToday()
         #expect(vm.billableTotalHours == 1.0)
     }
+
+    @Test("weekDayBars returns seven Mon–Sun bars after loadThisWeek")
+    @MainActor
+    func weekDayBarsCount() async throws {
+        let repo = try await makeStore()
+        // Monday 2024-01-15 12:00 UTC-ish via fixed fixture day
+        let monday = Fixtures.referenceInstant // assume fixture is mid-week; bars still 7
+        let vm = HistoryViewModel(repository: repo, clock: FixedClock(now: monday))
+        await vm.loadThisWeek()
+        #expect(vm.weekDayBars.count == 7)
+    }
+
+    @Test("weekDayBars sums billable hours only and marks today")
+    @MainActor
+    func weekDayBarsBillableAndToday() async throws {
+        let repo = try await makeStore()
+        let calendar = Calendar(identifier: .gregorian)
+        // Pick a known Wednesday so labels/order are stable.
+        var comps = DateComponents()
+        comps.year = 2024
+        comps.month = 1
+        comps.day = 17 // Wednesday
+        comps.hour = 12
+        let wednesday = calendar.date(from: comps)!
+
+        var billable = Fixtures.timeEntry(hourStart: wednesday, description: "yes")
+        billable.billable = true
+        var nonBillable = Fixtures.timeEntry(
+            hourStart: wednesday.addingTimeInterval(3600),
+            description: "no"
+        )
+        nonBillable.billable = false
+        try await repo.upsert(billable)
+        try await repo.upsert(nonBillable)
+
+        let vm = HistoryViewModel(
+            repository: repo,
+            clock: FixedClock(now: wednesday),
+            calendar: calendar
+        )
+        await vm.loadThisWeek()
+        #expect(vm.weekDayBars.count == 7)
+        let todayBars = vm.weekDayBars.filter(\.isToday)
+        #expect(todayBars.count == 1)
+        #expect(todayBars[0].hours == 1.0)
+        #expect(vm.weekDayBars.map(\.hours).reduce(0, +) == 1.0)
+    }
+
+    @Test("loadToday still populates weekDayBars for the chart")
+    @MainActor
+    func loadTodayPopulatesChart() async throws {
+        let repo = try await makeStore()
+        let today = Fixtures.referenceInstant
+        try await repo.upsert(Fixtures.timeEntry(hourStart: today, description: "today"))
+        let vm = HistoryViewModel(repository: repo, clock: FixedClock(now: today))
+        await vm.loadToday()
+        #expect(vm.weekDayBars.count == 7)
+    }
 }
