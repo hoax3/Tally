@@ -10,7 +10,7 @@ import Scheduler
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menubar: MenubarController?
     private var mainWindow: MainWindow?
-    private var settingsWindow: SettingsWindow?
+    private let mainNavigation = MainNavigationHolder()
     private var wizardWindow: NSWindow?
     private var settingsStore: SettingsStore!
     private var database: Database?
@@ -26,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var morningBrief: MorningBriefRunner?
     private var wakeObserver: NSObjectProtocol?
     private var harvestReviewWindow: HarvestExportReviewWindow?
-    private var manualEntryWindow: ManualEntryWindow?
     private var csvExportWindow: CSVExportWindow?
     private var harvestExport: HarvestExportCoordinator?
     private var contextSnapshotRepository: ContextSnapshotRepository?
@@ -261,11 +260,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Windows
 
-    private func openMain() {
+    private func openMain(selecting pane: MainPane? = nil, settingsTab: SettingsTab? = nil) {
         if mainWindow == nil {
-            mainWindow = MainWindow(repository: repository, historyRefresh: historyRefresh)
+            mainWindow = MainWindow(
+                repository: repository,
+                historyRefresh: historyRefresh,
+                settings: settingsStore,
+                navigation: mainNavigation
+            )
         }
-        mainWindow?.show()
+        mainWindow?.show(selecting: pane, settingsTab: settingsTab)
     }
 
     private func openCSVExport() {
@@ -279,23 +283,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func openManualEntry() {
-        guard let repository else {
-            print("[Tally] AppDelegate: openManualEntry called before repository ready")
-            return
-        }
-        // Always present a fresh window so the form is blank for each invocation.
-        let window = ManualEntryWindow(repository: repository) { [weak self] in
-            self?.historyRefresh.bump()
-        }
-        self.manualEntryWindow = window
-        window.show()
+        openMain(selecting: .manualEntry)
     }
 
-    private func openSettings(selecting tab: SettingsWindow.Tab? = nil) {
-        if settingsWindow == nil {
-            settingsWindow = SettingsWindow(settings: settingsStore)
-        }
-        settingsWindow?.show(selecting: tab)
+    private func openSettings(selecting tab: SettingsTab? = nil) {
+        openMain(selecting: .settings, settingsTab: tab)
     }
 
     private func exportToHarvest() {

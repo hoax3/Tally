@@ -8,6 +8,8 @@ import TallyStore
 public final class HistoryViewModel {
     public private(set) var entries: [TimeEntry] = []
     public private(set) var billableTotalHours: Double = 0
+    /// Mon–Sun billable hours for the current calendar week (always 7 bars).
+    public private(set) var weekDayBars: [WeekDayBar] = []
     public private(set) var isLoading: Bool = false
 
     private let repository: TimeEntryRepository
@@ -35,11 +37,34 @@ public final class HistoryViewModel {
             entries = []
         }
         recomputeTotal()
+        await refreshWeekChart()
     }
 
     public func loadThisWeek() async {
         isLoading = true
         defer { isLoading = false }
+        let range = currentWeekRange()
+        do {
+            entries = try await repository.fetch(in: range)
+        } catch {
+            entries = []
+        }
+        recomputeTotal()
+        recomputeWeekChart(from: entries, weekStart: range.lowerBound)
+    }
+
+    private func refreshWeekChart() async {
+        let range = currentWeekRange()
+        do {
+            let weekEntries = try await repository.fetch(in: range)
+            recomputeWeekChart(from: weekEntries, weekStart: range.lowerBound)
+        } catch {
+            recomputeWeekChart(from: [], weekStart: range.lowerBound)
+        }
+    }
+
+    /// Monday-start week range: `[weekStart, weekEnd)`.
+    private func currentWeekRange() -> Range<Date> {
         let now = clock.now()
         let weekday = calendar.component(.weekday, from: now)
         let daysBack = (weekday + 5) % 7
@@ -47,18 +72,45 @@ public final class HistoryViewModel {
             for: calendar.date(byAdding: .day, value: -daysBack, to: now) ?? now
         )
         let weekEnd = calendar.date(byAdding: .day, value: 7, to: weekStart) ?? weekStart
-        do {
-            entries = try await repository.fetch(in: weekStart..<weekEnd)
-        } catch {
-            entries = []
-        }
-        recomputeTotal()
+        return weekStart..<weekEnd
     }
 
     private func recomputeTotal() {
-        billableTotalHours = entries
-            .filter { $0.billable }
+        billableTotalHours = Self.billableHours(in: entries)
+    }
+
+    private func recomputeWeekChart(from weekEntries: [TimeEntry], weekStart: Date) {
+        let todayStart = calendar.startOfDay(for: clock.now())
+        let labelFormatter = DateFormatter()
+        labelFormatter.dateFormat = "EEEEE" // single letter M T W…
+        labelFormatter.locale = Locale(identifier: "en_US_POSIX")
+
+        let byDay = Dictionary(grouping: weekEntries) { calendar.startOfDay(for: $0.hourStart) }
+        weekDayBars = (0..<7).compactMap { offset -> WeekDayBar? in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else {
+                return nil
+            }
+            let dayEntries = byDay[day] ?? []
+            return WeekDayBar(
+                id: day,
+                label: labelFormatter.string(from: day),
+                hours: Self.billableHours(in: dayEntries),
+                isToday: day == todayStart
+            )
+        }
+    }
+
+    private static func billableHours(in entries: [TimeEntry]) -> Double {
+        entries
+            .filter(\.billable)
             .reduce(0.0) { $0 + $1.hourEnd.timeIntervalSince($1.hourStart) / 3600 }
+    }
+
+    public struct WeekDayBar: Identifiable, Equatable, Sendable {
+        public let id: Date
+        public let label: String
+        public let hours: Double
+        public let isToday: Bool
     }
 
     public struct DayGroup: Identifiable {
@@ -83,5 +135,13 @@ public final class HistoryViewModel {
                 DayGroup(id: day, day: day, entries: list.sorted { $0.hourStart < $1.hourStart })
             }
             .sorted { $0.day < $1.day }
+    }
+
+    /// Average billable hours per day that has at least one billable hour (for chart subtitle).
+    public var averageBillableHoursPerLoggedDay: Double? {
+        let daysWithHours = weekDayBars.filter { $0.hours > 0 }
+        guard !daysWithHours.isEmpty else { return nil }
+        let sum = daysWithHours.reduce(0.0) { $0 + $1.hours }
+        return sum / Double(daysWithHours.count)
     }
 }
